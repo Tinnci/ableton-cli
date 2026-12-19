@@ -56,6 +56,11 @@ class _AbletonClientGeneratedMixin:
             },
         )
 
+    def arrangement_clip_name_set(self, track: int, index: int, name: str) -> dict[str, Any]:
+        return self._call(
+            "arrangement_clip_name_set", {"track": track, "index": index, "name": name}
+        )
+
     def arrangement_clip_props_get(self, track: int, index: int) -> dict[str, Any]:
         return self._call("arrangement_clip_props_get", {"track": track, "index": index})
 

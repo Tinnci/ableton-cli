@@ -6,7 +6,12 @@ import typer
 
 from ..runtime import execute_command, get_client
 from ._arrangement_clip_commands import register_commands as register_clip_commands
-from ._arrangement_clip_props_commands import register_commands as register_clip_props_commands
+from ._arrangement_clip_props_commands import (
+    register_commands as register_clip_props_commands,
+)
+from ._arrangement_clip_props_commands import (
+    register_name_commands as register_clip_name_commands,
+)
 from ._arrangement_notes_commands import register_commands as register_notes_commands
 from ._arrangement_record_commands import register_commands as register_record_commands
 from ._arrangement_session_commands import register_commands as register_session_commands
@@ -16,6 +21,7 @@ from ._client_command_runner import run_client_command_spec as run_client_comman
 arrangement_app = typer.Typer(help="Arrangement commands", no_args_is_help=True)
 record_app = typer.Typer(help="Arrangement recording commands", no_args_is_help=True)
 clip_app = typer.Typer(help="Arrangement clip commands", no_args_is_help=True)
+name_app = typer.Typer(help="Arrangement clip naming commands", no_args_is_help=True)
 notes_app = typer.Typer(help="Arrangement clip note commands", no_args_is_help=True)
 props_app = typer.Typer(help="Arrangement clip property commands", no_args_is_help=True)
 loop_app = typer.Typer(help="Arrangement clip loop commands", no_args_is_help=True)
@@ -45,6 +51,7 @@ def run_client_command_spec(
 
 register_record_commands(record_app, run_client_command_spec=run_client_command_spec)
 register_clip_commands(clip_app, run_client_command_spec=run_client_command_spec)
+register_clip_name_commands(name_app, run_client_command_spec=run_client_command_spec)
 register_clip_props_commands(
     props_app=props_app,
     loop_app=loop_app,
@@ -60,6 +67,7 @@ register_session_commands(arrangement_app, run_client_command_spec=run_client_co
 
 
 arrangement_app.add_typer(record_app, name="record")
+clip_app.add_typer(name_app, name="name")
 clip_app.add_typer(notes_app, name="notes")
 clip_app.add_typer(props_app, name="props")
 clip_app.add_typer(loop_app, name="loop")

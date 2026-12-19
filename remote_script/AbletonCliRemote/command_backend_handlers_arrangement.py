@@ -162,6 +162,16 @@ def _handle_arrangement_clip_delete(
     return backend.arrangement_clip_delete(track, index, start, end, delete_all)
 
 
+def _handle_arrangement_clip_name_set(
+    backend: CommandBackend,
+    args: dict[str, Any],
+) -> dict[str, Any]:
+    track = _track_index("track", args.get("track"))
+    index = _track_index("index", args.get("index"))
+    name = _non_empty_string("name", args.get("name"))
+    return backend.arrangement_clip_name_set(track, index, name)
+
+
 def _handle_arrangement_clip_props_get(
     backend: CommandBackend,
     args: dict[str, Any],
@@ -300,6 +310,7 @@ ARRANGEMENT_HANDLERS: dict[str, Handler] = {
     "arrangement_clip_notes_replace": _handle_arrangement_clip_notes_replace,
     "arrangement_clip_notes_import_browser": _handle_arrangement_clip_notes_import_browser,
     "arrangement_clip_delete": _handle_arrangement_clip_delete,
+    "arrangement_clip_name_set": _handle_arrangement_clip_name_set,
     "arrangement_clip_props_get": _handle_arrangement_clip_props_get,
     "arrangement_clip_loop_set": _handle_arrangement_clip_loop_set,
     "arrangement_clip_marker_set": _handle_arrangement_clip_marker_set,

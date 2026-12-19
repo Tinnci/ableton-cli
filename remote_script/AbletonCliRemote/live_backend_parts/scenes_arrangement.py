@@ -643,6 +643,11 @@ class LiveBackendScenesArrangementMixin:
             "deleted_indexes": deleted_indexes,
         }
 
+    def arrangement_clip_name_set(self, track: int, index: int, name: str) -> dict[str, Any]:
+        clip = self._arrangement_clip_at(track, index)
+        clip.name = name
+        return {"track": track, "index": index, "name": str(clip.name)}
+
     def arrangement_clip_props_get(self, track: int, index: int) -> dict[str, Any]:
         clip = self._arrangement_clip_at(track, index)
         return self._ctx.services.tracks_clips._clip_props_payload(

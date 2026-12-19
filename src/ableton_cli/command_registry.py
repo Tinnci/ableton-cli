@@ -87,6 +87,7 @@ COMMAND_DESCRIPTORS: tuple[CommandDescriptor, ...] = (
     _d("arrangement clip list", "arrangement_clip_list", _READ),
     _d("arrangement clip loop set", "arrangement_clip_loop_set", _WRITE),
     _d("arrangement clip marker set", "arrangement_clip_marker_set", _WRITE),
+    _d("arrangement clip name set", "arrangement_clip_name_set", _WRITE),
     _d("arrangement clip notes add", "arrangement_clip_notes_add", _WRITE),
     _d("arrangement clip notes clear", "arrangement_clip_notes_clear", _DESTRUCTIVE),
     _d("arrangement clip notes get", "arrangement_clip_notes_get", _READ),
@@ -483,6 +484,10 @@ CLIENT_METHOD_SPECS: tuple[ClientMethodSpec, ...] = (
             _p("start_marker", "float"),
             _p("end_marker", "float"),
         ),
+    ),
+    _m(
+        "arrangement_clip_name_set",
+        (_p("track", "int"), _p("index", "int"), _p("name", "str")),
     ),
     _m("arrangement_clip_props_get", (_p("track", "int"), _p("index", "int"))),
     _m(

@@ -81,6 +81,9 @@ class _ClipPropsClient:
     def clip_transpose_set(self, track: int, clip: int, semitones: int):  # noqa: ANN201
         return {"track": track, "clip": clip, "pitch_coarse": semitones}
 
+    def arrangement_clip_name_set(self, track: int, index: int, name: str):  # noqa: ANN201
+        return {"track": track, "index": index, "name": name}
+
     def arrangement_clip_props_get(self, track: int, index: int):  # noqa: ANN201
         return {"track": track, "index": index, "loop_start": 0.0, "loop_end": 16.0}
 
@@ -309,3 +312,23 @@ def test_arrangement_clip_props_commands_output_json(runner, cli_app, monkeypatc
     assert gain.exit_code == 0, gain.stdout
     assert transpose.exit_code == 0, transpose.stdout
     assert json.loads(transpose.stdout)["result"]["pitch_coarse"] == -1
+
+
+def test_arrangement_clip_name_set_outputs_json_and_validates(runner, cli_app, monkeypatch) -> None:
+    from ableton_cli.commands import arrangement
+
+    monkeypatch.setattr(arrangement, "get_client", lambda ctx: _ClipPropsClient())
+
+    renamed = runner.invoke(
+        cli_app,
+        ["--output", "json", "arrangement", "clip", "name", "set", "0", "0", "Verse 1"],
+    )
+    blank = runner.invoke(
+        cli_app,
+        ["--output", "json", "arrangement", "clip", "name", "set", "0", "0", "   "],
+    )
+
+    assert renamed.exit_code == 0, renamed.stdout
+    assert json.loads(renamed.stdout)["result"] == {"track": 0, "index": 0, "name": "Verse 1"}
+    assert blank.exit_code == 2
+    assert json.loads(blank.stdout)["error"]["code"] == "INVALID_ARGUMENT"

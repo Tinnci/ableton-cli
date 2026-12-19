@@ -60,6 +60,7 @@ Stable action names and CLI mappings for automation wrappers.
 | `arrangement_clip_notes_replace` | `uv run ableton-cli --output json arrangement clip notes replace <track> <index> (--notes-json '<json-array>' | --notes-file <path>) [--start-time <beats>] [--end-time <beats>] [--pitch <midi>]` | Clear matching arrangement notes then add replacements. |
 | `arrangement_clip_notes_import_browser` | `uv run ableton-cli --output json arrangement clip notes import-browser <track> <index> <target> [--mode <replace|append>] [--import-length] [--import-groove]` | Import notes from a browser `.alc` item into an arrangement clip. |
 | `arrangement_clip_delete` | `uv run ableton-cli --output json arrangement clip delete <track> [index] [--start <beat> --end <beat>] [--all]` | Delete arrangement clips by index, time range, or all mode. |
+| `arrangement_clip_name_set` | `uv run ableton-cli --output json arrangement clip name set <track> <index> <name>` | Rename an arrangement clip. |
 | `arrangement_from_session` | `uv run ableton-cli --output json arrangement from-session --scenes "0:24,1:48"` | Expand session scenes into Arrangement using explicit scene durations. |
 | `clip_duplicate` | `uv run ableton-cli --output json clip duplicate <track> <src_clip> <dst_clip>` | Duplicate a clip into an empty destination slot. |
 | `set_clip_name` | `uv run ableton-cli --output json clip name set <track> <clip> <name>` | Rename a clip. |

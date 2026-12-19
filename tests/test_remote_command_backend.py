@@ -660,6 +660,9 @@ class _BackendStub:
             "notes_imported": 2,
         }
 
+    def arrangement_clip_name_set(self, track: int, index: int, name: str):  # noqa: ANN201
+        return {"track": track, "index": index, "name": name}
+
     def arrangement_clip_delete(  # noqa: ANN201
         self,
         track: int,
@@ -2584,6 +2587,26 @@ def test_dispatch_rejects_track_panning_out_of_range() -> None:
             backend,
             "track_panning_set",
             {**_track_selector(0), "value": 1.1},
+        )
+
+    assert exc_info.value.code == "INVALID_ARGUMENT"
+
+
+def test_dispatch_arrangement_clip_name_set_and_rejects_blank_name() -> None:
+    backend = _BackendStub()
+
+    result = dispatch_command(
+        backend,
+        "arrangement_clip_name_set",
+        {"track": 0, "index": 1, "name": "Guide – Verse 1"},
+    )
+    assert result == {"track": 0, "index": 1, "name": "Guide – Verse 1"}
+
+    with pytest.raises(CommandError) as exc_info:
+        dispatch_command(
+            backend,
+            "arrangement_clip_name_set",
+            {"track": 0, "index": 1, "name": "   "},
         )
 
     assert exc_info.value.code == "INVALID_ARGUMENT"

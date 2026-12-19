@@ -66,6 +66,7 @@ uv run ableton-cli clip file replace 0 0 --audio-path /abs/replacement.wav
 ```
 
 ```bash
+uv run ableton-cli arrangement clip name set 0 0 "Verse 1"
 uv run ableton-cli arrangement clip props get 0 0
 uv run ableton-cli arrangement clip loop set 0 0 --start 0 --end 16 --enabled true
 uv run ableton-cli arrangement clip marker set 0 0 --start-marker 0 --end-marker 16

@@ -333,6 +333,13 @@ STABLE_ACTION_MAPPINGS: tuple[StableActionMapping, ...] = (
         capability="Delete arrangement clips by index, time range, or all mode.",
     ),
     StableActionMapping(
+        action="arrangement_clip_name_set",
+        command=(
+            "uv run ableton-cli --output json arrangement clip name set <track> <index> <name>"
+        ),
+        capability="Rename an arrangement clip.",
+    ),
+    StableActionMapping(
         action="arrangement_from_session",
         command='uv run ableton-cli --output json arrangement from-session --scenes "0:24,1:48"',
         capability="Expand session scenes into Arrangement using explicit scene durations.",

@@ -107,6 +107,7 @@ uv run ableton-cli arrangement clip notes import-browser 0 0 sounds/Bass\ Loop.a
 uv run ableton-cli arrangement clip delete 0 0
 uv run ableton-cli arrangement clip delete 0 --start 8 --end 16
 uv run ableton-cli arrangement clip delete 0 --all
+uv run ableton-cli arrangement clip name set 0 0 "Verse 1"
 uv run ableton-cli arrangement clip props get 0 0
 uv run ableton-cli arrangement clip loop set 0 0 --start 0 --end 16 --enabled true
 uv run ableton-cli arrangement clip marker set 0 0 --start-marker 0 --end-marker 16
@@ -706,6 +707,7 @@ uv run ableton-cli --output json ping
 - `arrangement_clip_notes_replace` -> `uv run ableton-cli --output json arrangement clip notes replace <track> <index> (--notes-json '<json-array>' | --notes-file <path>) [--start-time <beats>] [--end-time <beats>] [--pitch <midi>]`
 - `arrangement_clip_notes_import_browser` -> `uv run ableton-cli --output json arrangement clip notes import-browser <track> <index> <target> [--mode <replace|append>] [--import-length] [--import-groove]`
 - `arrangement_clip_delete` -> `uv run ableton-cli --output json arrangement clip delete <track> [index] [--start <beat> --end <beat>] [--all]`
+- `arrangement_clip_name_set` -> `uv run ableton-cli --output json arrangement clip name set <track> <index> <name>`
 - `arrangement_from_session` -> `uv run ableton-cli --output json arrangement from-session --scenes "0:24,1:48"`
 - `clip_duplicate` -> `uv run ableton-cli --output json clip duplicate <track> <src_clip> <dst_clip>`
 - `set_clip_name` -> `uv run ableton-cli --output json clip name set <track> <clip> <name>`

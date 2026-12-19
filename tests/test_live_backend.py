@@ -3394,6 +3394,22 @@ def test_live_backend_arrangement_clip_create_audio_sets_span_through_loop_end(
     assert props["looping"] is True
 
 
+def test_live_backend_arrangement_clip_name_set_updates_name_and_validates_index() -> None:
+    backend = LiveBackend(_SurfaceStub())
+    backend.arrangement_clip_create(track=0, start_time=0.0, length=4.0, audio_path=None)
+
+    renamed = backend.arrangement_clip_name_set(track=0, index=0, name="Chorus Lead")
+
+    assert renamed == {"track": 0, "index": 0, "name": "Chorus Lead"}
+    listed = backend.arrangement_clip_list(track=0)
+    assert listed["clips"][0]["name"] == "Chorus Lead"
+
+    with pytest.raises(CommandError) as exc_info:
+        backend.arrangement_clip_name_set(track=0, index=9, name="Out of range")
+
+    assert exc_info.value.code == "INVALID_ARGUMENT"
+
+
 def test_live_backend_arrangement_clip_create_audio_fails_when_live_keeps_the_span() -> None:
     surface = _SurfaceStub()
     surface.song().tracks[1].arrangement_audio_clip_type = _LoopEndIgnoringArrangementAudioClip

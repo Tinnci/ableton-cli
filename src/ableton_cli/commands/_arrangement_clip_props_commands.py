@@ -7,8 +7,17 @@ import typer
 
 from ._arrangement_shared import require_arrangement_clip_index, require_track_index
 from ._arrangement_specs import ArrangementCommandSpec
-from ._validation import invalid_argument, require_absolute_path, require_non_negative_float
+from ._validation import (
+    invalid_argument,
+    require_absolute_path,
+    require_non_empty_string,
+    require_non_negative_float,
+)
 
+NAME_SET_SPEC = ArrangementCommandSpec(
+    command_name="arrangement clip name set",
+    client_method="arrangement_clip_name_set",
+)
 PROPS_GET_SPEC = ArrangementCommandSpec(
     command_name="arrangement clip props get",
     client_method="arrangement_clip_props_get",
@@ -61,6 +70,30 @@ def _track_index_kwargs(track: int, index: int) -> dict[str, int]:
         "track": require_track_index(track),
         "index": require_arrangement_clip_index(index),
     }
+
+
+def register_name_commands(
+    name_app: typer.Typer,
+    *,
+    run_client_command_spec: CommandRunner,
+) -> None:
+    @name_app.command("set")
+    def arrangement_clip_name_set(
+        ctx: typer.Context,
+        track: Annotated[int, typer.Argument(help="Track index")],
+        index: Annotated[int, typer.Argument(help="Arrangement clip index")],
+        name: Annotated[str, typer.Argument(help="New arrangement clip name")],
+    ) -> None:
+        run_client_command_spec(
+            ctx,
+            spec=NAME_SET_SPEC,
+            args={"track": track, "index": index, "name": name},
+            method_kwargs=lambda: {
+                "track": require_track_index(track),
+                "index": require_arrangement_clip_index(index),
+                "name": require_non_empty_string("name", name, hint="Pass a non-empty clip name."),
+            },
+        )
 
 
 def _register_props_get(props_app: typer.Typer, run_client_command_spec: CommandRunner) -> None:
