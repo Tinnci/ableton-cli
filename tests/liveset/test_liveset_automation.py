@@ -217,3 +217,124 @@ def test_missing_envelope_container_is_schema_error(live_set_factory) -> None:
         write_automation(document, AutomationScope("track", index=0), "mixer.volume", POINTS)
 
     assert raised.value.error_code.value == "SET_SCHEMA_UNSUPPORTED"
+
+
+def _live13_spec() -> SetSpec:
+    spec = _spec()
+    spec.minor_version = "13.0_13013"
+    spec.creator = "Ableton Live 13.0b26"
+    spec.include_controller_ranges = False
+    return spec
+
+
+@pytest.mark.parametrize(
+    ("scope", "target", "value", "path", "owner"),
+    [
+        (
+            AutomationScope("track", index=0),
+            "mixer.volume",
+            0.85,
+            "DeviceChain/Mixer/Volume",
+            "track",
+        ),
+        (
+            AutomationScope("track", index=0),
+            "mixer.pan",
+            -0.25,
+            "DeviceChain/Mixer/Pan",
+            "track",
+        ),
+        (
+            AutomationScope("track", name="Keys"),
+            "send.1",
+            0.5,
+            "DeviceChain/Mixer/Sends/TrackSendHolder[2]/Send",
+            "track",
+        ),
+        (
+            AutomationScope("track", index=0),
+            "device.0.Cutoff",
+            88.0,
+            "DeviceChain/DeviceChain/Devices/AutoFilter2/Cutoff",
+            "track",
+        ),
+        (AutomationScope("main"), "mixer.tempo", 96.5, "DeviceChain/Mixer/Tempo", "main"),
+    ],
+)
+def test_live13_writes_automation_without_midi_controller_range(
+    live_set_factory, scope, target, value, path, owner
+) -> None:
+    document = load_live_set(live_set_factory(_live13_spec()))
+
+    write_automation(document, scope, target, [{"time": 0.0, "value": value}])
+
+    element = {
+        "track": lambda: _track(document),
+        "main": lambda: document.live_set.find("MainTrack"),
+    }[owner]()
+    [envelope] = _envelopes(element)
+    assert envelope.find("EnvelopeTarget/PointeeId").get("Value") == _target_id(element, path)
+    assert check_integrity(document) == []
+
+
+@pytest.mark.parametrize(
+    ("scope", "target", "points", "message"),
+    [
+        (
+            AutomationScope("track", index=0),
+            "mixer.volume",
+            [{"time": 0.0, "value": 3.0}],
+            "out of range",
+        ),
+        (
+            AutomationScope("track", index=0),
+            "mixer.volume",
+            [{"time": 0.0, "value": -0.1}],
+            "out of range",
+        ),
+        (
+            AutomationScope("track", index=0),
+            "mixer.pan",
+            [{"time": 0.0, "value": 1.5}],
+            "out of range",
+        ),
+        (
+            AutomationScope("track", index=0),
+            "send.0",
+            [{"time": 0.0, "value": 1.2}],
+            "out of range",
+        ),
+        (
+            AutomationScope("main"),
+            "mixer.tempo",
+            [{"time": 0.0, "value": 1000.0}],
+            "out of range",
+        ),
+        (AutomationScope("track", index=0), "device.0.On", POINTS, "on/off"),
+        (AutomationScope("track", index=0), "device.0.FilterType", POINTS, "choice parameter"),
+        (
+            AutomationScope("track", index=0),
+            "device.0.Cutoff",
+            [{"time": 0.0, "value": float("nan")}],
+            "finite",
+        ),
+    ],
+)
+def test_live13_rejects_invalid_requests(live_set_factory, scope, target, points, message) -> None:
+    document = load_live_set(live_set_factory(_live13_spec()))
+
+    with pytest.raises(AppError) as raised:
+        write_automation(document, scope, target, points)
+
+    assert raised.value.error_code.value == "INVALID_ARGUMENT"
+    assert message in raised.value.message
+    assert raised.value.hint
+
+
+def test_live13_unknown_device_parameter_lists_available_tags(live_set_factory) -> None:
+    document = load_live_set(live_set_factory(_live13_spec()))
+
+    with pytest.raises(AppError) as raised:
+        write_automation(document, AutomationScope("track", index=0), "device.0.Missing", POINTS)
+
+    assert raised.value.details["available_parameters"] == ["Cutoff", "Resonance"]

@@ -6,18 +6,21 @@ new global ID is allocated. Its first event sits at ``DEFAULT_EVENT_TIME`` and
 carries the value Live uses before the first breakpoint; it overrides the
 parameter's ``Manual`` value.
 
-Values are Live's internal parameter values, not the Remote Script's normalized
-ones: mixer volume and sends are linear gain (1.0 = 0 dB), frequencies are in Hz.
-They are validated against the parameter's ``MidiControllerRange`` (tempo against
-Live's fixed 20-999 BPM).
+Values are Live's internal parameter values, validated against the parameter's
+``MidiControllerRange`` when present (tempo against Live's fixed 20-999 BPM).
+Live 13 sets omit ``MidiControllerRange`` and ``MidiCCOnOffThresholds`` from
+parameter XML, so mixer targets fall back to Live's fixed internal ranges and
+continuous device parameters are identified by ``*ModulationTarget``.
 Only continuous parameters are written. In Live-saved sets they are the ones
 with a ``*ModulationTarget``; choice parameters (EQ Eight ``Mode``, Compressor
-``Model``) have none and on/off parameters carry ``MidiCCOnOffThresholds``.
-Both need event types other than ``FloatEvent`` and are rejected.
+``Model``) have none and on/off parameters carry ``MidiCCOnOffThresholds`` or
+boolean ``Manual`` values. Both need event types other than ``FloatEvent`` and
+are rejected.
 """
 
 from __future__ import annotations
 
+import math
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -28,6 +31,11 @@ from ..model import parse_number, require, require_value, track_name
 
 DEFAULT_EVENT_TIME = "-63072000"
 TEMPO_RANGE = (20.0, 999.0)
+_LIVE13_MIXER_RANGES: dict[str, tuple[float, float]] = {
+    "Volume": (0.0, 1.99526238),
+    "Pan": (-1.0, 1.0),
+    "Send": (0.0, 1.0),
+}
 REGULAR_TRACK_TAGS = frozenset({"MidiTrack", "AudioTrack", "GroupTrack"})
 _MIXER_TARGETS = {"mixer.volume": "Volume", "mixer.pan": "Pan", "mixer.tempo": "Tempo"}
 _TARGET_HINT = (
@@ -106,19 +114,28 @@ def _is_modulatable(parameter: ET.Element) -> bool:
     return any(child.tag.endswith("ModulationTarget") for child in parameter)
 
 
-def _is_float_parameter(parameter: ET.Element) -> bool:
+def _allows_omitted_controller_range(document: LiveSetDocument) -> bool:
+    return document.version.minor.startswith("13.")
+
+
+def _is_float_parameter(parameter: ET.Element, *, require_range: bool = True) -> bool:
+    has_range = not require_range or parameter.find("MidiControllerRange") is not None
     return (
         parameter.find("Manual") is not None
         and parameter.find("AutomationTarget") is not None
-        and parameter.find("MidiControllerRange") is not None
+        and has_range
         and _is_modulatable(parameter)
         and not _is_on_off(parameter)
     )
 
 
-def _device_parameter_error(device: ET.Element, tag: str) -> AppError:
+def _device_parameter_error(
+    device: ET.Element, tag: str, *, require_range: bool = True
+) -> AppError:
     parameter = device.find(tag)
-    available = [child.tag for child in device if _is_float_parameter(child)]
+    available = [
+        child.tag for child in device if _is_float_parameter(child, require_range=require_range)
+    ]
     hint = "Pick a continuous parameter tag listed in details.available_parameters."
     if parameter is None or parameter.find("AutomationTarget") is None:
         return _invalid(
@@ -128,12 +145,12 @@ def _device_parameter_error(device: ET.Element, tag: str) -> AppError:
         )
     if _is_on_off(parameter):
         return _invalid(f"{tag} is an on/off parameter, which is not supported", hint)
-    if parameter.find("MidiControllerRange") is None:
+    if require_range and parameter.find("MidiControllerRange") is None:
         return _invalid(f"{tag} has no value range in the set", hint)
     return _invalid(f"{tag} is a choice parameter, which is not supported", hint)
 
 
-def _device_parameter(owner: ET.Element, target: str) -> ET.Element:
+def _device_parameter(document: LiveSetDocument, owner: ET.Element, target: str) -> ET.Element:
     parts = target.split(".", 2)
     if len(parts) != 3 or not parts[1].isdigit() or not parts[2]:
         raise _invalid(f"unknown target {target!r}", _TARGET_HINT)
@@ -144,9 +161,10 @@ def _device_parameter(owner: ET.Element, target: str) -> ET.Element:
             f"device index out of range: {index}",
             "Use a top-level device index from 'set inspect'.",
         )
+    require_range = not _allows_omitted_controller_range(document)
     parameter = devices[index].find(parts[2])
-    if parameter is None or not _is_float_parameter(parameter):
-        raise _device_parameter_error(devices[index], parts[2])
+    if parameter is None or not _is_float_parameter(parameter, require_range=require_range):
+        raise _device_parameter_error(devices[index], parts[2], require_range=require_range)
     return parameter
 
 
@@ -175,13 +193,15 @@ def _parameter(
     if target.startswith("send."):
         return _send_parameter(owner, target)
     if target.startswith("device."):
-        return _device_parameter(owner, target)
+        return _device_parameter(document, owner, target)
     raise _invalid(f"unknown target {target!r}", _TARGET_HINT)
 
 
-def _value_range(document: LiveSetDocument, parameter: ET.Element) -> tuple[float, float]:
+def _value_range(document: LiveSetDocument, parameter: ET.Element) -> tuple[float, float] | None:
     if parameter.tag == "Tempo":
         return TEMPO_RANGE
+    if parameter.find("MidiControllerRange") is None and _allows_omitted_controller_range(document):
+        return _LIVE13_MIXER_RANGES.get(parameter.tag)
     bounds = [
         require_value(document, parameter, f"MidiControllerRange/{bound}", where=parameter.tag)
         for bound in ("Min", "Max")
@@ -193,7 +213,7 @@ def _value_range(document: LiveSetDocument, parameter: ET.Element) -> tuple[floa
     return low, high
 
 
-def _validate_points(points: list[dict[str, float]], low: float, high: float) -> None:
+def _validate_points(points: list[dict[str, float]], bounds: tuple[float, float] | None) -> None:
     previous: float | None = None
     for index, point in enumerate(points):
         time, value = point["time"], point["value"]
@@ -204,9 +224,14 @@ def _validate_points(points: list[dict[str, float]], low: float, high: float) ->
                 f"point times must be strictly increasing (points[{index}])",
                 "Sort the points by time and drop duplicates.",
             )
-        if not low <= value <= high:
+        if not math.isfinite(value):
             raise _invalid(
-                f"points[{index}] value {value} out of range [{low}, {high}]",
+                f"points[{index}] value must be a finite number",
+                "Use a finite numeric value for each automation point.",
+            )
+        if bounds is not None and not bounds[0] <= value <= bounds[1]:
+            raise _invalid(
+                f"points[{index}] value {value} out of range [{bounds[0]}, {bounds[1]}]",
                 "Use Live's internal parameter value within the parameter's range.",
             )
         previous = time
@@ -248,7 +273,7 @@ def write_automation(
 ) -> dict[str, Any]:
     owner, scope_payload = _owner(document, scope)
     parameter = _parameter(document, owner, scope, target)
-    _validate_points(points, *_value_range(document, parameter))
+    _validate_points(points, _value_range(document, parameter))
     envelopes = require(document, owner, "AutomationEnvelopes/Envelopes", where=owner.tag)
     target_id = require(document, parameter, "AutomationTarget", where=parameter.tag).get("Id", "")
     replaced = _replace_lane(envelopes, target_id)

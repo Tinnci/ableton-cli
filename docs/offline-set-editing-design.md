@@ -244,9 +244,15 @@ Spec errors and output-path errors use the existing `INVALID_ARGUMENT`, with
 `set lint` reports findings in `result`, and exits non-zero (`SET_INTEGRITY_FAILED`)
 only for error-severity findings.
 
-The supported-version gate starts at Live 12.x (`MinorVersion` prefix `12.`,
-verified on 12.4.5 and 12.4.6). Widening it requires a verification run (see the
-test strategy).
+The supported-version gate covers Live 12.x (`MinorVersion` prefix `12.`,
+verified on 12.4.5 and 12.4.6) and Live 13.x (`MinorVersion` prefix `13.`,
+verified on 13.0b26 / `13.0_13013`, including bundled Live 13 templates and real
+sets with written `FloatEvent` tempo automation loaded back in Live 13). Note
+that Live 13 omits `MidiControllerRange` and `MidiCCOnOffThresholds` from
+parameter XML while preserving `*ModulationTarget` on continuous parameters, so
+`set automation write` falls back to fixed internal mixer ranges on Live 13 and
+validates continuous device parameters as finite floats. Widening the gate
+further requires a verification run (see the test strategy).
 
 ## 7. Test strategy
 

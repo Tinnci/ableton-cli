@@ -30,6 +30,22 @@ def test_load_live_set_reads_root_and_version(live_set_factory) -> None:
     assert document.version.creator == "Ableton Live 12.4.6"
 
 
+def test_load_live_set_accepts_live_13(live_set_factory) -> None:
+    path = live_set_factory(
+        SetSpec(
+            minor_version="13.0_13013",
+            creator="Ableton Live 13.0b26",
+            include_controller_ranges=False,
+        )
+    )
+
+    document = load_live_set(path)
+
+    assert document.version.major == "5"
+    assert document.version.minor == "13.0_13013"
+    assert document.version.creator == "Ableton Live 13.0b26"
+
+
 def test_load_live_set_rejects_missing_file(tmp_path: Path) -> None:
     with pytest.raises(AppError) as exc:
         load_live_set(tmp_path / "missing.als")
@@ -90,7 +106,7 @@ def test_load_live_set_rejects_wrong_document_shape(tmp_path: Path, payload: byt
 
 @pytest.mark.parametrize(
     ("major", "minor"),
-    [("5", "11.0_11300"), ("4", "12.0_12402"), ("5", "13.0_1"), ("5", "")],
+    [("5", "11.0_11300"), ("4", "12.0_12402"), ("5", "14.0_1"), ("5", "")],
 )
 def test_load_live_set_rejects_unsupported_versions(
     live_set_factory, major: str, minor: str

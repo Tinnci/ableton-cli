@@ -569,9 +569,11 @@ the Remote Script and file access on its own.
     `send.<return index>`, or `device.<top-level device index>.<parameter XML tag>`.
   - Points: `[{"time": <beats>, "value": <number>}]`, times `>= 0` and strictly
     increasing. Values are Live's internal parameter values, validated against the
-    parameter's `MidiControllerRange` (tempo: 20-999 BPM). These are not the
-    Remote Script's normalized values: `mixer.volume` and `send.<n>` are linear gain
-    (1.0 = 0 dB, 0.5 = about -6 dB), and device frequencies are in Hz.
+    parameter's `MidiControllerRange` in Live 12 (tempo: 20-999 BPM) or fixed
+    mixer ranges in Live 13 (which omits `MidiControllerRange` from `.als` XML).
+    These are not the Remote Script's normalized values: `mixer.volume` and
+    `send.<n>` are linear gain (1.0 = 0 dB, 0.5 = about -6 dB), and device
+    frequencies are in Hz.
   - Only continuous parameters are written. On/off and choice parameters are rejected;
     the error for an unknown device parameter lists the writable tags.
   - `--out` must not exist, must differ from `--path`, and its directory must exist
@@ -582,14 +584,14 @@ the Remote Script and file access on its own.
 Failure modes:
 
 - `error.code=SET_FILE_INVALID`, exit code `2`: not gzip, not XML, or not a Live Set.
-- `error.code=SET_SCHEMA_UNSUPPORTED`, exit code `2`: not a Live 12 set, or a structure
-  this version does not understand.
+- `error.code=SET_SCHEMA_UNSUPPORTED`, exit code `2`: not a Live 12 or 13 set, or a
+  structure this version does not understand.
 - `error.code=SET_INTEGRITY_FAILED`, exit code `20`: `set lint` found integrity errors,
   or a write command's result failed the integrity check; `error.details.findings`
   lists them and no file is written.
 
-The `.als` format is undocumented. Only Live 12 sets are accepted, and widening that
-range requires verifying real sets in Live. See `docs/offline-set-editing-design.md`.
+The `.als` format is undocumented. Only Live 12 and 13 sets are accepted, and widening
+that range requires verifying real sets in Live. See `docs/offline-set-editing-design.md`.
 
 ## Not-implemented commands
 

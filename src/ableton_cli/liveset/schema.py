@@ -14,7 +14,7 @@ from pathlib import Path
 from ..errors import AppError, ErrorCode, ExitCode
 
 SUPPORTED_MAJOR_VERSION = "5"
-SUPPORTED_MINOR_VERSION_PREFIXES: tuple[str, ...] = ("12.",)
+SUPPORTED_MINOR_VERSION_PREFIXES: tuple[str, ...] = ("12.", "13.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,7 +40,7 @@ def require_supported_version(path: Path, root: ET.Element) -> SetVersion:
     raise AppError(
         error_code=ErrorCode.SET_SCHEMA_UNSUPPORTED,
         message=f"{path.name}: unsupported Live Set version {version.minor or '<missing>'}",
-        hint="Only Live 12 sets are supported. Re-save the set in Live 12.",
+        hint="Only Live 12 and 13 sets are supported. Re-save the set in Live 12 or 13.",
         exit_code=ExitCode.INVALID_ARGUMENT,
         details={
             "path": str(path),

@@ -71,6 +71,7 @@ class SetSpec:
     locators: list[tuple[float, str]] = field(default_factory=list)
     next_pointee_id: int | None = None  # None: one above the highest allocated ID
     main_devices: list[DeviceSpec] = field(default_factory=list)
+    include_controller_ranges: bool = True
 
 
 def _value(parent: ET.Element, tag: str, value: Any) -> ET.Element:
@@ -115,14 +116,36 @@ def _parameter(
     return target_id
 
 
-def _mixer(chain: ET.Element, ids: _Ids, send_count: int) -> ET.Element:
+def _mixer(
+    chain: ET.Element, ids: _Ids, send_count: int, *, include_controller_ranges: bool = True
+) -> ET.Element:
     mixer = ET.SubElement(chain, "Mixer")
     sends = ET.SubElement(mixer, "Sends")
     for index in range(send_count):
         holder = ET.SubElement(sends, "TrackSendHolder", Id=str(index))
-        _parameter(holder, "Send", SEND_RANGE[0], ids, SEND_RANGE, modulatable=True)
-    _parameter(mixer, "Pan", "0", ids, PAN_RANGE, modulatable=True)
-    _parameter(mixer, "Volume", "1", ids, VOLUME_RANGE)
+        _parameter(
+            holder,
+            "Send",
+            SEND_RANGE[0],
+            ids,
+            SEND_RANGE if include_controller_ranges else None,
+            modulatable=True,
+        )
+    _parameter(
+        mixer,
+        "Pan",
+        "0",
+        ids,
+        PAN_RANGE if include_controller_ranges else None,
+        modulatable=True,
+    )
+    _parameter(
+        mixer,
+        "Volume",
+        "1",
+        ids,
+        VOLUME_RANGE if include_controller_ranges else None,
+    )
     ids.target(mixer.find("Volume"), "VolumeModulationTarget")
     return mixer
 
@@ -156,7 +179,13 @@ def _build_sequencer(track: ET.Element, spec: TrackSpec, ids: _Ids) -> None:
         _value(file_ref, "Path", sample.path)
 
 
-def _build_devices(chain: ET.Element, devices: list[DeviceSpec], ids: _Ids) -> None:
+def _build_devices(
+    chain: ET.Element,
+    devices: list[DeviceSpec],
+    ids: _Ids,
+    *,
+    include_controller_ranges: bool = True,
+) -> None:
     container = ET.SubElement(ET.SubElement(chain, "DeviceChain"), "Devices")
     for device in devices:
         element = ET.SubElement(container, device.tag, Id="0")
@@ -170,7 +199,7 @@ def _build_devices(chain: ET.Element, devices: list[DeviceSpec], ids: _Ids) -> N
                 parameter.tag,
                 parameter.manual,
                 ids,
-                parameter.value_range,
+                parameter.value_range if include_controller_ranges else None,
                 modulatable=parameter.modulatable,
             )
         if device.plugin is not None:
@@ -179,7 +208,14 @@ def _build_devices(chain: ET.Element, devices: list[DeviceSpec], ids: _Ids) -> N
             _value(info, "PlugName" if info_tag == "VstPluginInfo" else "Name", name)
 
 
-def _build_track(tracks: ET.Element, spec: TrackSpec, ids: _Ids, send_count: int) -> None:
+def _build_track(
+    tracks: ET.Element,
+    spec: TrackSpec,
+    ids: _Ids,
+    send_count: int,
+    *,
+    include_controller_ranges: bool = True,
+) -> None:
     track = ET.SubElement(tracks, spec.tag, Id=str(spec.id))
     name = ET.SubElement(track, "Name")
     _value(name, "EffectiveName", spec.name)
@@ -188,18 +224,24 @@ def _build_track(tracks: ET.Element, spec: TrackSpec, ids: _Ids, send_count: int
     ET.SubElement(ET.SubElement(track, "AutomationEnvelopes"), "Envelopes")
     _value(track, "TrackGroupId", spec.group_id)
     chain = ET.SubElement(track, "DeviceChain")
-    _mixer(chain, ids, send_count)
+    _mixer(chain, ids, send_count, include_controller_ranges=include_controller_ranges)
     if spec.tag in {"MidiTrack", "AudioTrack"}:
         _build_sequencer(track, spec, ids)
-    _build_devices(chain, spec.devices, ids)
+    _build_devices(chain, spec.devices, ids, include_controller_ranges=include_controller_ranges)
 
 
 def _build_main_track(live_set: ET.Element, spec: SetSpec, ids: _Ids) -> None:
     main = ET.SubElement(live_set, "MainTrack")
     envelopes = ET.SubElement(ET.SubElement(main, "AutomationEnvelopes"), "Envelopes")
     chain = ET.SubElement(main, "DeviceChain")
-    mixer = _mixer(chain, ids, 0)
-    tempo_id = _parameter(mixer, "Tempo", spec.tempo, ids, TEMPO_MIDI_RANGE)
+    mixer = _mixer(chain, ids, 0, include_controller_ranges=spec.include_controller_ranges)
+    tempo_id = _parameter(
+        mixer,
+        "Tempo",
+        spec.tempo,
+        ids,
+        TEMPO_MIDI_RANGE if spec.include_controller_ranges else None,
+    )
     _parameter(mixer, "TimeSignature", spec.time_signature, ids)
     if spec.tempo_envelope is not None:
         envelope = ET.SubElement(envelopes, "AutomationEnvelope", Id="0")
@@ -207,7 +249,12 @@ def _build_main_track(live_set: ET.Element, spec: SetSpec, ids: _Ids) -> None:
         events = ET.SubElement(ET.SubElement(envelope, "Automation"), "Events")
         for index, (time, value) in enumerate(spec.tempo_envelope):
             ET.SubElement(events, "FloatEvent", Id=str(index), Time=time, Value=value)
-    _build_devices(chain, spec.main_devices, ids)
+    _build_devices(
+        chain,
+        spec.main_devices,
+        ids,
+        include_controller_ranges=spec.include_controller_ranges,
+    )
 
 
 def build_live_set_xml(spec: SetSpec) -> ET.Element:
@@ -225,7 +272,13 @@ def build_live_set_xml(spec: SetSpec) -> ET.Element:
     tracks = ET.SubElement(live_set, "Tracks")
     send_count = sum(1 for track in spec.tracks if track.tag == "ReturnTrack")
     for track in spec.tracks:
-        _build_track(tracks, track, ids, send_count)
+        _build_track(
+            tracks,
+            track,
+            ids,
+            send_count,
+            include_controller_ranges=spec.include_controller_ranges,
+        )
     _build_main_track(live_set, spec, ids)
     scenes = ET.SubElement(live_set, "Scenes")
     for index, scene_name in enumerate(spec.scenes):
