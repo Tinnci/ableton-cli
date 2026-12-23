@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .base import _invalid_argument, _not_supported_by_live_api
+from .base import _invalid_argument, _not_supported_by_live_api, _serialize_warp_markers
 
 
 class LiveBackendArrangementClipsExtraMixin:
@@ -86,7 +86,7 @@ class LiveBackendArrangementClipsExtraMixin:
                 message="Clip warp marker list API is not available in Live API",
                 hint="Use a Live version exposing clip.warp_markers.",
             )
-        return {"track": track, "index": index, "warp_markers": list(markers)}
+        return {"track": track, "index": index, "warp_markers": _serialize_warp_markers(markers)}
 
     def arrangement_clip_warp_marker_add(
         self,

@@ -32,20 +32,25 @@ class _ArrClip:
         self.is_audio_clip = is_audio
         self.is_midi_clip = not is_audio
         self.muted = False
-        self.warp_markers: list[dict[str, float]] = [{"beat_time": 0.0, "sample_time": 0.0}]
+        self.warp_markers: list[Any] = [SimpleNamespace(beat_time=0.0, sample_time=0.0)]
 
     def add_warp_marker(self, marker: dict[str, float]) -> None:
-        self.warp_markers.append(dict(marker))
+        self.warp_markers.append(
+            SimpleNamespace(
+                beat_time=float(marker["beat_time"]),
+                sample_time=float(marker.get("sample_time", 0.0)),
+            )
+        )
 
     def move_warp_marker(self, beat_time: float, distance: float) -> None:
         for marker in self.warp_markers:
-            if abs(marker["beat_time"] - beat_time) < 1e-6:
-                marker["beat_time"] = beat_time + distance
+            if abs(marker.beat_time - beat_time) < 1e-6:
+                marker.beat_time = beat_time + distance
                 return
 
     def remove_warp_marker(self, beat_time: float) -> None:
         self.warp_markers = [
-            marker for marker in self.warp_markers if abs(marker["beat_time"] - beat_time) >= 1e-6
+            marker for marker in self.warp_markers if abs(marker.beat_time - beat_time) >= 1e-6
         ]
 
 
@@ -171,6 +176,10 @@ def test_arrangement_clip_duplicate_active_and_warp_markers() -> None:
         backend, "arrangement_clip_warp_marker_list", {"track": 0, "index": 0}
     )
     assert len(listed["warp_markers"]) == 2
+    assert json.loads(json.dumps(listed))["warp_markers"][0] == {
+        "beat_time": 0.0,
+        "sample_time": 0.0,
+    }
     moved = dispatch_command(
         backend,
         "arrangement_clip_warp_marker_move",

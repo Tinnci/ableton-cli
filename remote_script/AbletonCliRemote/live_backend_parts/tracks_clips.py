@@ -4,7 +4,7 @@ import math
 from typing import Any
 
 from ..command_backend import CommandError
-from .base import _invalid_argument, _not_supported_by_live_api
+from .base import _invalid_argument, _not_supported_by_live_api, _serialize_warp_markers
 
 
 class LiveBackendTracksClipsMixin:
@@ -524,7 +524,7 @@ class LiveBackendTracksClipsMixin:
                 message="Clip warp marker list API is not available in Live API",
                 hint="Use a Live version exposing clip.warp_markers.",
             )
-        return {"track": track, "clip": clip, "warp_markers": list(markers)}
+        return {"track": track, "clip": clip, "warp_markers": _serialize_warp_markers(markers)}
 
     def clip_warp_marker_add(
         self,

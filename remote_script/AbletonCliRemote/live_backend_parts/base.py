@@ -50,6 +50,24 @@ def _not_supported_by_live_api(message: str, hint: str) -> CommandError:
     )
 
 
+def _serialize_warp_markers(markers: Any) -> list[dict[str, float]]:
+    serialized: list[dict[str, float]] = []
+    for marker in list(markers):
+        if isinstance(marker, dict):
+            entry = {"beat_time": float(marker["beat_time"])}
+            if "sample_time" in marker and marker["sample_time"] is not None:
+                entry["sample_time"] = float(marker["sample_time"])
+            serialized.append(entry)
+            continue
+        serialized.append(
+            {
+                "beat_time": float(getattr(marker, "beat_time", 0.0)),
+                "sample_time": float(getattr(marker, "sample_time", 0.0)),
+            }
+        )
+    return serialized
+
+
 class LiveBackendContext:
     """State and Live-API helpers shared by every backend service.
 
