@@ -6,6 +6,9 @@ import typer
 
 from ..runtime import execute_command, get_client
 from ._arrangement_clip_commands import register_commands as register_clip_commands
+from ._arrangement_clip_extra_commands import (
+    register_commands as register_clip_extra_commands,
+)
 from ._arrangement_clip_props_commands import register_commands as register_clip_props_commands
 from ._arrangement_notes_commands import register_commands as register_notes_commands
 from ._arrangement_record_commands import register_commands as register_record_commands
@@ -45,6 +48,7 @@ def run_client_command_spec(
 
 register_record_commands(record_app, run_client_command_spec=run_client_command_spec)
 register_clip_commands(clip_app, run_client_command_spec=run_client_command_spec)
+register_clip_extra_commands(clip_app, run_client_command_spec=run_client_command_spec)
 register_clip_props_commands(
     props_app=props_app,
     loop_app=loop_app,

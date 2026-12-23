@@ -95,6 +95,12 @@ def mixer_cue_routing_set(
     )
 
 
+@mixer_app.command("snapshot")
+def mixer_snapshot(ctx: typer.Context) -> None:
+    """Read volume, panning, mute, solo, sends, and devices across all tracks in one call."""
+    _run_read_command(ctx, command_name="mixer snapshot", fn_name="mixer_snapshot")
+
+
 mixer_app.add_typer(crossfader_app, name="crossfader")
 mixer_app.add_typer(cue_volume_app, name="cue-volume")
 mixer_app.add_typer(cue_routing_app, name="cue-routing")

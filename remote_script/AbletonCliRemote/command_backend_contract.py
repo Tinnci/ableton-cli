@@ -152,6 +152,10 @@ class _SongTransportBackend(Protocol):
 
     def return_track_volume_set(self, return_track: int, value: float) -> dict[str, Any]: ...
 
+    def return_track_panning_get(self, return_track: int) -> dict[str, Any]: ...
+
+    def return_track_panning_set(self, return_track: int, value: float) -> dict[str, Any]: ...
+
     def return_track_mute_get(self, return_track: int) -> dict[str, Any]: ...
 
     def return_track_mute_set(self, return_track: int, value: bool) -> dict[str, Any]: ...
@@ -199,6 +203,8 @@ class _SongTransportBackend(Protocol):
     def mixer_cue_routing_get(self) -> dict[str, Any]: ...
 
     def mixer_cue_routing_set(self, routing: str) -> dict[str, Any]: ...
+
+    def mixer_snapshot(self) -> dict[str, Any]: ...
 
     def track_routing_input_get(self, track: int) -> dict[str, Any]: ...
 
@@ -539,6 +545,47 @@ class _TracksClipsBackend(Protocol):
         audio_path: str,
     ) -> dict[str, Any]: ...
 
+    def arrangement_clip_duplicate(
+        self,
+        track: int,
+        index: int,
+        start_time: float,
+    ) -> dict[str, Any]: ...
+
+    def arrangement_clip_active_get(self, track: int, index: int) -> dict[str, Any]: ...
+
+    def arrangement_clip_active_set(
+        self,
+        track: int,
+        index: int,
+        value: bool,
+    ) -> dict[str, Any]: ...
+
+    def arrangement_clip_warp_marker_list(self, track: int, index: int) -> dict[str, Any]: ...
+
+    def arrangement_clip_warp_marker_add(
+        self,
+        track: int,
+        index: int,
+        beat_time: float,
+        sample_time: float | None = None,
+    ) -> dict[str, Any]: ...
+
+    def arrangement_clip_warp_marker_move(
+        self,
+        track: int,
+        index: int,
+        beat_time: float,
+        distance: float,
+    ) -> dict[str, Any]: ...
+
+    def arrangement_clip_warp_marker_remove(
+        self,
+        track: int,
+        index: int,
+        beat_time: float,
+    ) -> dict[str, Any]: ...
+
     def arrangement_from_session(self, scenes: list[dict[str, Any]]) -> dict[str, Any]: ...
 
     def tracks_delete(self, track: int) -> dict[str, Any]: ...
@@ -709,6 +756,23 @@ class _DeviceRacksBackend(Protocol):
         panning: float | None = None,
         mute: bool | None = None,
         solo: bool | None = None,
+    ) -> dict[str, Any]: ...
+
+    def device_chain_send_set(
+        self,
+        track: int,
+        device: int | tuple[int, ...],
+        chain_ref: dict[str, Any],
+        send: int,
+        value: float,
+    ) -> dict[str, Any]: ...
+
+    def device_chain_choke_group_set(
+        self,
+        track: int,
+        device: int | tuple[int, ...],
+        chain_ref: dict[str, Any],
+        group: int,
     ) -> dict[str, Any]: ...
 
     def device_macro_list(self, track: int, device: int | tuple[int, ...]) -> dict[str, Any]: ...

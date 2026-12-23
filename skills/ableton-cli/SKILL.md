@@ -115,6 +115,13 @@ uv run ableton-cli arrangement clip warp set 0 0 --enabled true --mode beats
 uv run ableton-cli arrangement clip gain set 0 0 --db -6
 uv run ableton-cli arrangement clip transpose set 0 0 --semitones -1
 uv run ableton-cli arrangement clip file replace 0 0 --audio-path /tmp/replacement.wav
+uv run ableton-cli arrangement clip duplicate 0 0 --start 32
+uv run ableton-cli arrangement clip active get 0 0
+uv run ableton-cli arrangement clip active set 0 0 false
+uv run ableton-cli arrangement clip warp-marker list 0 0
+uv run ableton-cli arrangement clip warp-marker add 0 0 --beat-time 4.0 --sample-time 2.0
+uv run ableton-cli arrangement clip warp-marker move 0 0 --beat-time 4.0 --distance 0.25
+uv run ableton-cli arrangement clip warp-marker remove 0 0 --beat-time 4.25
 uv run ableton-cli arrangement from-session --scenes "0:24,1:48"
 ```
 
@@ -271,6 +278,8 @@ uv run ableton-cli return-tracks create
 uv run ableton-cli return-tracks delete 2
 uv run ableton-cli return-track volume get 0
 uv run ableton-cli return-track volume set 0 0.5
+uv run ableton-cli return-track panning get 0
+uv run ableton-cli return-track panning set 0 -- -0.25
 uv run ableton-cli return-track mute get 0
 uv run ableton-cli return-track mute set 0 true
 uv run ableton-cli return-track solo get 0
@@ -312,6 +321,7 @@ uv run ableton-cli mixer cue-volume get
 uv run ableton-cli mixer cue-volume set 0.75
 uv run ableton-cli mixer cue-routing get
 uv run ableton-cli mixer cue-routing set Ext.\ Out
+uv run ableton-cli mixer snapshot
 ```
 
 ### Clip
@@ -430,6 +440,8 @@ uv run ableton-cli device chains panning set --track-index 0 --device-ref device
 uv run ableton-cli device chains volume set 0.8 --track-index 0 --device-ref device:9 --note 51
 uv run ableton-cli device chains mute set true --track-index 0 --device-index 0 --chain-index 0
 uv run ableton-cli device chains solo set false --track-index 0 --device-index 0 --chain-name "Ride"
+uv run ableton-cli device chains send set 0 0.35 --track-index 0 --device-ref device:9 --note 42
+uv run ableton-cli device chains choke-group set 1 --track-index 0 --device-ref device:9 --note 46
 uv run ableton-cli device macro list --track-index 0 --device-index 0
 uv run ableton-cli device macro set 0 64.0 --track-index 0 --device-index 0
 uv run ableton-cli device parameter set 0.5 --track-index 0 --device-ref device:12 --parameter-index 0

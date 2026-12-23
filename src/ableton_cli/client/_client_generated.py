@@ -24,6 +24,21 @@ class _AbletonClientGeneratedMixin:
 
     _call: Any
 
+    def arrangement_clip_active_get(self, track: int, index: int) -> dict[str, Any]:
+        return self._call("arrangement_clip_active_get", {"track": track, "index": index})
+
+    def arrangement_clip_active_set(self, track: int, index: int, value: bool) -> dict[str, Any]:
+        return self._call(
+            "arrangement_clip_active_set", {"track": track, "index": index, "value": value}
+        )
+
+    def arrangement_clip_duplicate(
+        self, track: int, index: int, start_time: float
+    ) -> dict[str, Any]:
+        return self._call(
+            "arrangement_clip_duplicate", {"track": track, "index": index, "start_time": start_time}
+        )
+
     def arrangement_clip_file_replace(
         self, track: int, index: int, audio_path: str
     ) -> dict[str, Any]:
@@ -69,6 +84,33 @@ class _AbletonClientGeneratedMixin:
 
     def arrangement_clip_warp_get(self, track: int, index: int) -> dict[str, Any]:
         return self._call("arrangement_clip_warp_get", {"track": track, "index": index})
+
+    def arrangement_clip_warp_marker_add(
+        self, track: int, index: int, beat_time: float, sample_time: float | None = None
+    ) -> dict[str, Any]:
+        return self._call(
+            "arrangement_clip_warp_marker_add",
+            {"track": track, "index": index, "beat_time": beat_time, "sample_time": sample_time},
+        )
+
+    def arrangement_clip_warp_marker_list(self, track: int, index: int) -> dict[str, Any]:
+        return self._call("arrangement_clip_warp_marker_list", {"track": track, "index": index})
+
+    def arrangement_clip_warp_marker_move(
+        self, track: int, index: int, beat_time: float, distance: float
+    ) -> dict[str, Any]:
+        return self._call(
+            "arrangement_clip_warp_marker_move",
+            {"track": track, "index": index, "beat_time": beat_time, "distance": distance},
+        )
+
+    def arrangement_clip_warp_marker_remove(
+        self, track: int, index: int, beat_time: float
+    ) -> dict[str, Any]:
+        return self._call(
+            "arrangement_clip_warp_marker_remove",
+            {"track": track, "index": index, "beat_time": beat_time},
+        )
 
     def arrangement_from_session(self, scenes: list[dict[str, float]]) -> dict[str, Any]:
         return self._call("arrangement_from_session", {"scenes": scenes})
@@ -194,6 +236,19 @@ class _AbletonClientGeneratedMixin:
             "device_active_set", {"track_ref": track_ref, "device_ref": device_ref, "value": value}
         )
 
+    def device_chain_choke_group_set(
+        self, track_ref: RefPayload, device_ref: RefPayload, chain_ref: RefPayload, group: int
+    ) -> dict[str, Any]:
+        return self._call(
+            "device_chain_choke_group_set",
+            {
+                "track_ref": track_ref,
+                "device_ref": device_ref,
+                "chain_ref": chain_ref,
+                "group": group,
+            },
+        )
+
     def device_chain_mixer_set(
         self,
         track_ref: RefPayload,
@@ -214,6 +269,25 @@ class _AbletonClientGeneratedMixin:
                 "panning": panning,
                 "mute": mute,
                 "solo": solo,
+            },
+        )
+
+    def device_chain_send_set(
+        self,
+        track_ref: RefPayload,
+        device_ref: RefPayload,
+        chain_ref: RefPayload,
+        send: int,
+        value: float,
+    ) -> dict[str, Any]:
+        return self._call(
+            "device_chain_send_set",
+            {
+                "track_ref": track_ref,
+                "device_ref": device_ref,
+                "chain_ref": chain_ref,
+                "send": send,
+                "value": value,
             },
         )
 
@@ -435,6 +509,9 @@ class _AbletonClientGeneratedMixin:
     def mixer_cue_volume_set(self, value: float) -> dict[str, Any]:
         return self._call("mixer_cue_volume_set", {"value": value})
 
+    def mixer_snapshot(self) -> dict[str, Any]:
+        return self._call("mixer_snapshot")
+
     def observe_effect_parameters(
         self, track_ref: RefPayload, device_ref: RefPayload
     ) -> dict[str, Any]:
@@ -482,6 +559,14 @@ class _AbletonClientGeneratedMixin:
 
     def return_track_mute_set(self, return_track: int, value: bool) -> dict[str, Any]:
         return self._call("return_track_mute_set", {"return_track": return_track, "value": value})
+
+    def return_track_panning_get(self, return_track: int) -> dict[str, Any]:
+        return self._call("return_track_panning_get", {"return_track": return_track})
+
+    def return_track_panning_set(self, return_track: int, value: float) -> dict[str, Any]:
+        return self._call(
+            "return_track_panning_set", {"return_track": return_track, "value": value}
+        )
 
     def return_track_solo_get(self, return_track: int) -> dict[str, Any]:
         return self._call("return_track_solo_get", {"return_track": return_track})

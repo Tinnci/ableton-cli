@@ -6,13 +6,19 @@ import typer
 
 from ..runtime import execute_command, get_client
 from ._meter_commands import MeterIntervalOption, MeterSamplesOption, run_meter_command
-from ._track_shared import ReturnTrackArgument, VolumeValueArgument
-from ._validation import VOLUME_VALUE_HINT, require_float_in_range, require_non_negative
+from ._track_shared import PanningValueArgument, ReturnTrackArgument, VolumeValueArgument
+from ._validation import (
+    PAN_VALUE_HINT,
+    VOLUME_VALUE_HINT,
+    require_float_in_range,
+    require_non_negative,
+)
 
 RETURN_TRACK_INDEX_HINT = "Use a valid return track index from 'return-tracks list'."
 
 return_track_app = typer.Typer(help="Single return-track commands", no_args_is_help=True)
 volume_app = typer.Typer(help="Return-track volume commands", no_args_is_help=True)
+panning_app = typer.Typer(help="Return-track panning commands", no_args_is_help=True)
 mute_app = typer.Typer(help="Return-track mute commands", no_args_is_help=True)
 solo_app = typer.Typer(help="Return-track solo commands", no_args_is_help=True)
 meter_app = typer.Typer(help="Return-track output meter commands", no_args_is_help=True)
@@ -200,7 +206,52 @@ def return_track_meter_get(
     )
 
 
+def _require_return_track_and_panning(return_track: int, value: float) -> tuple[int, float]:
+    valid_track = _require_return_track_index(return_track)
+    valid_value = require_float_in_range(
+        "value",
+        value,
+        minimum=-1.0,
+        maximum=1.0,
+        hint=PAN_VALUE_HINT,
+    )
+    return valid_track, valid_value
+
+
+@panning_app.command("get")
+def return_track_panning_get(
+    ctx: typer.Context,
+    return_track: ReturnTrackArgument,
+) -> None:
+    run_return_track_command(
+        ctx,
+        command_name="return-track panning get",
+        return_track=return_track,
+        fn=lambda client, valid_return_track: client.return_track_panning_get(valid_return_track),
+    )
+
+
+@panning_app.command("set")
+def return_track_panning_set(
+    ctx: typer.Context,
+    return_track: ReturnTrackArgument,
+    value: PanningValueArgument,
+) -> None:
+    run_return_track_value_command(
+        ctx,
+        command_name="return-track panning set",
+        return_track=return_track,
+        value=value,
+        fn=lambda client, valid_return_track, valid_value: client.return_track_panning_set(
+            valid_return_track,
+            valid_value,
+        ),
+        validator=_require_return_track_and_panning,
+    )
+
+
 return_track_app.add_typer(volume_app, name="volume")
+return_track_app.add_typer(panning_app, name="panning")
 return_track_app.add_typer(mute_app, name="mute")
 return_track_app.add_typer(solo_app, name="solo")
 return_track_app.add_typer(meter_app, name="meter")

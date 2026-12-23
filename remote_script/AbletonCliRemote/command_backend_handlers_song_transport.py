@@ -371,6 +371,30 @@ def _handle_track_routing_output_set(
     return backend.track_routing_output_set(track, routing_type, routing_channel)
 
 
+def _handle_return_track_panning_get(
+    backend: CommandBackend,
+    args: dict[str, Any],
+) -> dict[str, Any]:
+    return_track = _track_index("return_track", args.get("return_track"))
+    return backend.return_track_panning_get(return_track)
+
+
+def _handle_return_track_panning_set(
+    backend: CommandBackend,
+    args: dict[str, Any],
+) -> dict[str, Any]:
+    return_track = _track_index("return_track", args.get("return_track"))
+    value = _panning(args.get("value"))
+    return backend.return_track_panning_set(return_track, value)
+
+
+def _handle_mixer_snapshot(
+    backend: CommandBackend,
+    _args: dict[str, Any],
+) -> dict[str, Any]:
+    return backend.mixer_snapshot()
+
+
 SONG_TRANSPORT_HANDLERS: dict[str, Handler] = {
     "song_info": _handle_song_info,
     "song_new": _handle_song_new,
@@ -418,6 +442,8 @@ SONG_TRANSPORT_HANDLERS: dict[str, Handler] = {
     "return_tracks_list": _handle_return_tracks_list,
     "return_track_volume_get": _handle_return_track_volume_get,
     "return_track_volume_set": _handle_return_track_volume_set,
+    "return_track_panning_get": _handle_return_track_panning_get,
+    "return_track_panning_set": _handle_return_track_panning_set,
     "return_track_mute_get": _handle_return_track_mute_get,
     "return_track_mute_set": _handle_return_track_mute_set,
     "return_track_solo_get": _handle_return_track_solo_get,
@@ -434,6 +460,7 @@ SONG_TRANSPORT_HANDLERS: dict[str, Handler] = {
     "mixer_cue_volume_set": _handle_mixer_cue_volume_set,
     "mixer_cue_routing_get": _handle_mixer_cue_routing_get,
     "mixer_cue_routing_set": _handle_mixer_cue_routing_set,
+    "mixer_snapshot": _handle_mixer_snapshot,
     "track_routing_input_get": _handle_track_routing_input_get,
     "track_routing_input_set": _handle_track_routing_input_set,
     "track_routing_output_get": _handle_track_routing_output_get,

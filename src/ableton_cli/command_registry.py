@@ -80,8 +80,11 @@ def _d(command_name: str, remote_command: str | None, side_effect: SideEffectSpe
 #: the mapping is greppable and a rename cannot silently repoint a command at a
 #: handler that does not exist.
 COMMAND_DESCRIPTORS: tuple[CommandDescriptor, ...] = (
+    _d("arrangement clip active get", "arrangement_clip_active_get", _READ),
+    _d("arrangement clip active set", "arrangement_clip_active_set", _WRITE),
     _d("arrangement clip create", "arrangement_clip_create", _WRITE),
     _d("arrangement clip delete", "arrangement_clip_delete", _DESTRUCTIVE),
+    _d("arrangement clip duplicate", "arrangement_clip_duplicate", _WRITE),
     _d("arrangement clip file replace", "arrangement_clip_file_replace", _WRITE),
     _d("arrangement clip gain set", "arrangement_clip_gain_set", _WRITE),
     _d("arrangement clip list", "arrangement_clip_list", _READ),
@@ -100,6 +103,10 @@ COMMAND_DESCRIPTORS: tuple[CommandDescriptor, ...] = (
     _d("arrangement clip transpose set", "arrangement_clip_transpose_set", _WRITE),
     _d("arrangement clip warp get", "arrangement_clip_warp_get", _READ),
     _d("arrangement clip warp set", "arrangement_clip_warp_set", _WRITE),
+    _d("arrangement clip warp-marker add", "arrangement_clip_warp_marker_add", _DESTRUCTIVE),
+    _d("arrangement clip warp-marker list", "arrangement_clip_warp_marker_list", _READ),
+    _d("arrangement clip warp-marker move", "arrangement_clip_warp_marker_move", _DESTRUCTIVE),
+    _d("arrangement clip warp-marker remove", "arrangement_clip_warp_marker_remove", _DESTRUCTIVE),
     _d("arrangement from-session", "arrangement_from_session", _WRITE),
     _d("arrangement record start", "arrangement_record_start", _WRITE),
     _d("arrangement record stop", "arrangement_record_stop", _WRITE),
@@ -177,9 +184,11 @@ COMMAND_DESCRIPTORS: tuple[CommandDescriptor, ...] = (
     _d("config show", None, _READ),
     _d("device active get", "device_active_get", _READ),
     _d("device active set", "device_active_set", _WRITE),
+    _d("device chains choke-group set", "device_chain_choke_group_set", _WRITE),
     _d("device chains list", "device_chains_list", _READ),
     _d("device chains mute set", "device_chain_mixer_set", _WRITE),
     _d("device chains panning set", "device_chain_mixer_set", _WRITE),
+    _d("device chains send set", "device_chain_send_set", _WRITE),
     _d("device chains solo set", "device_chain_mixer_set", _WRITE),
     _d("device chains volume set", "device_chain_mixer_set", _WRITE),
     _d("device delete", "device_delete", _DESTRUCTIVE),
@@ -245,6 +254,7 @@ COMMAND_DESCRIPTORS: tuple[CommandDescriptor, ...] = (
     _d("mixer cue-routing set", "mixer_cue_routing_set", _WRITE),
     _d("mixer cue-volume get", "mixer_cue_volume_get", _READ),
     _d("mixer cue-volume set", "mixer_cue_volume_set", _WRITE),
+    _d("mixer snapshot", "mixer_snapshot", _READ),
     _d("ping", "ping", _READ),
     _d("plugins info", None, _READ),
     _d("plugins install", None, _DESTRUCTIVE),
@@ -283,6 +293,8 @@ COMMAND_DESCRIPTORS: tuple[CommandDescriptor, ...] = (
     _d("return-track meter get", "return_track_meter_get", _READ),
     _d("return-track mute get", "return_track_mute_get", _READ),
     _d("return-track mute set", "return_track_mute_set", _WRITE),
+    _d("return-track panning get", "return_track_panning_get", _READ),
+    _d("return-track panning set", "return_track_panning_set", _WRITE),
     _d("return-track solo get", "return_track_solo_get", _READ),
     _d("return-track solo set", "return_track_solo_set", _WRITE),
     _d("return-track volume get", "return_track_volume_get", _READ),
@@ -464,6 +476,14 @@ def _m(
 #: hand-written mixins by AST, not by hand. ``tools/generate_client_methods.py``
 #: turns this into ``client/_client_generated.py``.
 CLIENT_METHOD_SPECS: tuple[ClientMethodSpec, ...] = (
+    _m("arrangement_clip_active_get", (_p("track", "int"), _p("index", "int"))),
+    _m(
+        "arrangement_clip_active_set", (_p("track", "int"), _p("index", "int"), _p("value", "bool"))
+    ),
+    _m(
+        "arrangement_clip_duplicate",
+        (_p("track", "int"), _p("index", "int"), _p("start_time", "float")),
+    ),
     _m(
         "arrangement_clip_file_replace",
         (_p("track", "int"), _p("index", "int"), _p("audio_path", "str")),
@@ -494,6 +514,24 @@ CLIENT_METHOD_SPECS: tuple[ClientMethodSpec, ...] = (
         (_p("track", "int"), _p("index", "int"), _p("semitones", "int")),
     ),
     _m("arrangement_clip_warp_get", (_p("track", "int"), _p("index", "int"))),
+    _m(
+        "arrangement_clip_warp_marker_add",
+        (
+            _p("track", "int"),
+            _p("index", "int"),
+            _p("beat_time", "float"),
+            _p("sample_time", "float | None", default="None"),
+        ),
+    ),
+    _m("arrangement_clip_warp_marker_list", (_p("track", "int"), _p("index", "int"))),
+    _m(
+        "arrangement_clip_warp_marker_move",
+        (_p("track", "int"), _p("index", "int"), _p("beat_time", "float"), _p("distance", "float")),
+    ),
+    _m(
+        "arrangement_clip_warp_marker_remove",
+        (_p("track", "int"), _p("index", "int"), _p("beat_time", "float")),
+    ),
     _m("arrangement_from_session", (_p("scenes", "list[dict[str, float]]"),)),
     _m("arrangement_record_start", ()),
     _m("arrangement_record_stop", ()),
@@ -557,6 +595,15 @@ CLIENT_METHOD_SPECS: tuple[ClientMethodSpec, ...] = (
         (_p("track_ref", "RefPayload"), _p("device_ref", "RefPayload"), _p("value", "bool")),
     ),
     _m(
+        "device_chain_choke_group_set",
+        (
+            _p("track_ref", "RefPayload"),
+            _p("device_ref", "RefPayload"),
+            _p("chain_ref", "RefPayload"),
+            _p("group", "int"),
+        ),
+    ),
+    _m(
         "device_chain_mixer_set",
         (
             _p("track_ref", "RefPayload"),
@@ -566,6 +613,16 @@ CLIENT_METHOD_SPECS: tuple[ClientMethodSpec, ...] = (
             _p("panning", "float | None", default="None"),
             _p("mute", "bool | None", default="None"),
             _p("solo", "bool | None", default="None"),
+        ),
+    ),
+    _m(
+        "device_chain_send_set",
+        (
+            _p("track_ref", "RefPayload"),
+            _p("device_ref", "RefPayload"),
+            _p("chain_ref", "RefPayload"),
+            _p("send", "int"),
+            _p("value", "float"),
         ),
     ),
     _m("device_chains_list", (_p("track_ref", "RefPayload"), _p("device_ref", "RefPayload"))),
@@ -667,6 +724,7 @@ CLIENT_METHOD_SPECS: tuple[ClientMethodSpec, ...] = (
     _m("mixer_cue_routing_set", (_p("routing", "str"),)),
     _m("mixer_cue_volume_get", ()),
     _m("mixer_cue_volume_set", (_p("value", "float"),)),
+    _m("mixer_snapshot", ()),
     _m(
         "observe_effect_parameters", (_p("track_ref", "RefPayload"), _p("device_ref", "RefPayload"))
     ),
@@ -684,6 +742,8 @@ CLIENT_METHOD_SPECS: tuple[ClientMethodSpec, ...] = (
     _m("return_track_delete", (_p("return_track", "int"),)),
     _m("return_track_mute_get", (_p("return_track", "int"),)),
     _m("return_track_mute_set", (_p("return_track", "int"), _p("value", "bool"))),
+    _m("return_track_panning_get", (_p("return_track", "int"),)),
+    _m("return_track_panning_set", (_p("return_track", "int"), _p("value", "float"))),
     _m("return_track_solo_get", (_p("return_track", "int"),)),
     _m("return_track_solo_set", (_p("return_track", "int"), _p("value", "bool"))),
     _m("return_track_meter_get", (_p("return_track", "int"),)),

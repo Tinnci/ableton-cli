@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .arrangement_clips_extra import LiveBackendArrangementClipsExtraMixin
 from .base import LiveBackendContext
 from .browser_catalog import LiveBackendBrowserCatalogMixin
 from .browser_load import LiveBackendBrowserLoadMixin
@@ -22,6 +23,7 @@ from .clip_notes import LiveBackendClipNotesMixin
 from .device_control import LiveBackendDeviceControlMixin
 from .devices import LiveBackendDeviceSharedMixin, LiveBackendFamilyDevicesMixin
 from .devices_racks import LiveBackendDeviceRacksMixin
+from .mixer_extras import LiveBackendMixerExtrasMixin
 from .scenes_arrangement import LiveBackendScenesArrangementMixin
 from .service import LiveBackendService
 from .song_transport import (
@@ -37,6 +39,7 @@ class SongTransportService(
     LiveBackendService,
     LiveBackendSongSessionMixin,
     LiveBackendSongScaleMixin,
+    LiveBackendMixerExtrasMixin,
     LiveBackendTransportMixerMixin,
 ):
     """Song/session state, transport, mixer, tracks, returns and master."""
@@ -58,7 +61,11 @@ class ClipEnvelopesService(LiveBackendService, LiveBackendClipEnvelopesMixin):
     """Clip automation envelopes."""
 
 
-class ScenesArrangementService(LiveBackendService, LiveBackendScenesArrangementMixin):
+class ScenesArrangementService(
+    LiveBackendService,
+    LiveBackendScenesArrangementMixin,
+    LiveBackendArrangementClipsExtraMixin,
+):
     """Scenes plus everything on the arrangement timeline."""
 
 

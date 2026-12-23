@@ -37,17 +37,27 @@ class LiveBackendDeviceRacksMixin:
             return None
         return raw_note if 0 <= raw_note <= 127 else None
 
+    @staticmethod
+    def _chain_choke_group(chain: Any) -> int | None:
+        raw_choke = getattr(chain, "choke_group", None)
+        if isinstance(raw_choke, bool) or not isinstance(raw_choke, int):
+            return None
+        return raw_choke
+
     @classmethod
     def _chain_mixer_state(cls, chain: Any) -> dict[str, Any]:
         mixer = getattr(chain, "mixer_device", None)
         volume_param = getattr(mixer, "volume", None) if mixer is not None else None
         panning_param = getattr(mixer, "panning", None) if mixer is not None else None
+        sends_raw = list(getattr(mixer, "sends", []) or []) if mixer is not None else []
         return {
             "in_note": cls._chain_in_note(chain),
+            "choke_group": cls._chain_choke_group(chain),
             "mute": bool(getattr(chain, "mute", False)),
             "solo": bool(getattr(chain, "solo", False)),
             "volume": float(volume_param.value) if volume_param is not None else None,
             "panning": float(panning_param.value) if panning_param is not None else None,
+            "sends": [float(send.value) for send in sends_raw],
         }
 
     def device_chains_list(self, track: int, device: int | tuple[int, ...]) -> dict[str, Any]:
@@ -188,6 +198,77 @@ class LiveBackendDeviceRacksMixin:
             self._set_chain_bool_attr(chain, "mute", mute)
         if solo is not None:
             self._set_chain_bool_attr(chain, "solo", solo)
+        return {
+            "track": self._ctx._track_field(track),
+            "device": device,
+            "chain_index": chain_index,
+            "name": str(getattr(chain, "name", "")),
+            **self._chain_mixer_state(chain),
+        }
+
+    def device_chain_send_set(
+        self,
+        track: int,
+        device: int | tuple[int, ...],
+        chain_ref: dict[str, Any],
+        send: int,
+        value: float,
+    ) -> dict[str, Any]:
+        target_device = self._ctx._device_at(track, device)
+        chains = list(self._require_rack_device(target_device))
+        chain_index, chain = self._resolve_chain(chains, chain_ref)
+        mixer = getattr(chain, "mixer_device", None)
+        sends = list(getattr(mixer, "sends", []) or []) if mixer is not None else []
+        if not sends:
+            raise _not_supported_by_live_api(
+                message="Chain mixer sends API is not available on this Rack chain",
+                hint="Add a Return Chain to the Drum Rack so chain sends exist.",
+            )
+        if send < 0 or send >= len(sends):
+            raise _invalid_argument(
+                message=f"chain send out of range: {send}",
+                hint=f"Use a 0-based send index in 0..{len(sends) - 1}.",
+            )
+        param = sends[send]
+        low = float(getattr(param, "min", 0.0))
+        high = float(getattr(param, "max", 1.0))
+        if value < low or value > high:
+            raise _invalid_argument(
+                message=f"chain send value {value} is outside range [{low}, {high}]",
+                hint=f"Use a send value between {low} and {high}.",
+            )
+        param.value = float(value)
+        return {
+            "track": self._ctx._track_field(track),
+            "device": device,
+            "chain_index": chain_index,
+            "name": str(getattr(chain, "name", "")),
+            "send": send,
+            "value": float(param.value),
+            **self._chain_mixer_state(chain),
+        }
+
+    def device_chain_choke_group_set(
+        self,
+        track: int,
+        device: int | tuple[int, ...],
+        chain_ref: dict[str, Any],
+        group: int,
+    ) -> dict[str, Any]:
+        if group < 0 or group > 16:
+            raise _invalid_argument(
+                message=f"choke_group must be between 0 and 16, got {group}",
+                hint="Use 0 for None or 1..16 for a Drum Rack choke group.",
+            )
+        target_device = self._ctx._device_at(track, device)
+        chains = list(self._require_rack_device(target_device))
+        chain_index, chain = self._resolve_chain(chains, chain_ref)
+        if not hasattr(chain, "choke_group"):
+            raise _not_supported_by_live_api(
+                message="Chain choke_group API is not available on this Rack chain",
+                hint="Target a Drum Rack chain (DrumChain) that supports choke_group.",
+            )
+        chain.choke_group = int(group)
         return {
             "track": self._ctx._track_field(track),
             "device": device,

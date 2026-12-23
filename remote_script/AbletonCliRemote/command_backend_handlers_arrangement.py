@@ -7,6 +7,7 @@ from .command_backend_contract import CommandBackend
 from .command_backend_validators import (
     _absolute_path_or_none,
     _as_bool,
+    _as_float,
     _as_int,
     _clip_length,
     _clip_notes_filter,
@@ -289,6 +290,77 @@ def _handle_arrangement_from_session(
     return backend.arrangement_from_session(scenes)
 
 
+def _handle_arrangement_clip_duplicate(
+    backend: CommandBackend,
+    args: dict[str, Any],
+) -> dict[str, Any]:
+    track = _track_index("track", args.get("track"))
+    index = _track_index("index", args.get("index"))
+    start_time = _non_negative_float("start_time", args.get("start_time"))
+    return backend.arrangement_clip_duplicate(track, index, start_time)
+
+
+def _handle_arrangement_clip_active_get(
+    backend: CommandBackend,
+    args: dict[str, Any],
+) -> dict[str, Any]:
+    track = _track_index("track", args.get("track"))
+    index = _track_index("index", args.get("index"))
+    return backend.arrangement_clip_active_get(track, index)
+
+
+def _handle_arrangement_clip_active_set(
+    backend: CommandBackend,
+    args: dict[str, Any],
+) -> dict[str, Any]:
+    track = _track_index("track", args.get("track"))
+    index = _track_index("index", args.get("index"))
+    value = _as_bool("value", args.get("value"))
+    return backend.arrangement_clip_active_set(track, index, value)
+
+
+def _handle_arrangement_clip_warp_marker_list(
+    backend: CommandBackend,
+    args: dict[str, Any],
+) -> dict[str, Any]:
+    track = _track_index("track", args.get("track"))
+    index = _track_index("index", args.get("index"))
+    return backend.arrangement_clip_warp_marker_list(track, index)
+
+
+def _handle_arrangement_clip_warp_marker_add(
+    backend: CommandBackend,
+    args: dict[str, Any],
+) -> dict[str, Any]:
+    track = _track_index("track", args.get("track"))
+    index = _track_index("index", args.get("index"))
+    beat_time = _as_float("beat_time", args.get("beat_time"))
+    raw_sample = args.get("sample_time")
+    sample_time = None if raw_sample is None else _as_float("sample_time", raw_sample)
+    return backend.arrangement_clip_warp_marker_add(track, index, beat_time, sample_time)
+
+
+def _handle_arrangement_clip_warp_marker_move(
+    backend: CommandBackend,
+    args: dict[str, Any],
+) -> dict[str, Any]:
+    track = _track_index("track", args.get("track"))
+    index = _track_index("index", args.get("index"))
+    beat_time = _as_float("beat_time", args.get("beat_time"))
+    distance = _as_float("distance", args.get("distance"))
+    return backend.arrangement_clip_warp_marker_move(track, index, beat_time, distance)
+
+
+def _handle_arrangement_clip_warp_marker_remove(
+    backend: CommandBackend,
+    args: dict[str, Any],
+) -> dict[str, Any]:
+    track = _track_index("track", args.get("track"))
+    index = _track_index("index", args.get("index"))
+    beat_time = _as_float("beat_time", args.get("beat_time"))
+    return backend.arrangement_clip_warp_marker_remove(track, index, beat_time)
+
+
 ARRANGEMENT_HANDLERS: dict[str, Handler] = {
     "arrangement_record_start": _handle_arrangement_record_start,
     "arrangement_record_stop": _handle_arrangement_record_stop,
@@ -308,5 +380,12 @@ ARRANGEMENT_HANDLERS: dict[str, Handler] = {
     "arrangement_clip_gain_set": _handle_arrangement_clip_gain_set,
     "arrangement_clip_transpose_set": _handle_arrangement_clip_transpose_set,
     "arrangement_clip_file_replace": _handle_arrangement_clip_file_replace,
+    "arrangement_clip_duplicate": _handle_arrangement_clip_duplicate,
+    "arrangement_clip_active_get": _handle_arrangement_clip_active_get,
+    "arrangement_clip_active_set": _handle_arrangement_clip_active_set,
+    "arrangement_clip_warp_marker_list": _handle_arrangement_clip_warp_marker_list,
+    "arrangement_clip_warp_marker_add": _handle_arrangement_clip_warp_marker_add,
+    "arrangement_clip_warp_marker_move": _handle_arrangement_clip_warp_marker_move,
+    "arrangement_clip_warp_marker_remove": _handle_arrangement_clip_warp_marker_remove,
     "arrangement_from_session": _handle_arrangement_from_session,
 }
