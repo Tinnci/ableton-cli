@@ -188,3 +188,111 @@ def test_declares_a_write_contract() -> None:
         "point_count",
         "replaced_point_count",
     ]
+
+
+def test_points_file_writes_and_reads_back_tempo_automation(
+    runner, cli_app, live_set_factory, tmp_path: Path
+) -> None:
+    source = live_set_factory(_spec())
+    points_file = tmp_path / "tempo_map.json"
+    points = [
+        {"time": 0, "value": 98.5},
+        {"time": 16, "value": 102.0},
+        {"time": 32, "value": 96.25},
+    ]
+    points_file.write_text(json.dumps(points), encoding="utf-8")
+    out = tmp_path / "Rubato.als"
+
+    write_res, write_payload = _write(
+        runner,
+        cli_app,
+        "--path",
+        str(source),
+        "--out",
+        str(out),
+        "--main",
+        "--target",
+        "mixer.tempo",
+        "--points-file",
+        str(points_file),
+    )
+    assert write_res.exit_code == 0, write_res.stdout
+    assert write_payload["result"]["point_count"] == 3
+
+    read_res = runner.invoke(
+        cli_app,
+        [
+            "--output",
+            "json",
+            "set",
+            "automation",
+            "read",
+            "--path",
+            str(out),
+            "--main",
+            "--target",
+            "mixer.tempo",
+        ],
+    )
+    assert read_res.exit_code == 0, read_res.stdout
+    read_payload = json.loads(read_res.stdout)
+    assert read_payload["result"]["has_envelope"] is True
+    assert read_payload["result"]["default_value"] == 98.5
+    assert read_payload["result"]["points"] == [
+        {"time": 0.0, "value": 98.5},
+        {"time": 16.0, "value": 102.0},
+        {"time": 32.0, "value": 96.25},
+    ]
+
+    empty_res = runner.invoke(
+        cli_app,
+        [
+            "--output",
+            "json",
+            "set",
+            "automation",
+            "read",
+            "--path",
+            str(source),
+            "--main",
+            "--target",
+            "mixer.tempo",
+        ],
+    )
+    assert empty_res.exit_code == 0, empty_res.stdout
+    empty_payload = json.loads(empty_res.stdout)
+    assert empty_payload["result"]["has_envelope"] is False
+    assert empty_payload["result"]["points"] == []
+
+
+def test_points_json_and_points_file_are_mutually_exclusive(
+    runner, cli_app, live_set_factory, tmp_path: Path
+) -> None:
+    source = live_set_factory(_spec())
+    points_file = tmp_path / "points.json"
+    points_file.write_text(POINTS_JSON, encoding="utf-8")
+
+    both_res, both_payload = _write(
+        runner,
+        cli_app,
+        *_base_args(source, tmp_path / "both.als"),
+        "--points-file",
+        str(points_file),
+    )
+    assert both_res.exit_code == 2
+    assert both_payload["error"]["code"] == "INVALID_ARGUMENT"
+
+    none_res, none_payload = _write(
+        runner,
+        cli_app,
+        "--path",
+        str(source),
+        "--out",
+        str(tmp_path / "none.als"),
+        "--track-index",
+        "0",
+        "--target",
+        "mixer.volume",
+    )
+    assert none_res.exit_code == 2
+    assert none_payload["error"]["code"] == "INVALID_ARGUMENT"

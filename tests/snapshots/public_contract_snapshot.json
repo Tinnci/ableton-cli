@@ -15941,6 +15941,170 @@
         "requires_confirmation": false
       }
     },
+    "set automation read": {
+      "args": {
+        "additional_properties": false,
+        "properties": {
+          "main": {
+            "type": "boolean"
+          },
+          "path": {
+            "type": "string"
+          },
+          "return_track_index": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "target": {
+            "type": "string"
+          },
+          "track_index": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "track_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "target",
+          "track_index",
+          "track_name",
+          "return_track_index",
+          "main"
+        ],
+        "type": "object"
+      },
+      "errors": {
+        "codes": [
+          "ABLETON_NOT_REACHABLE",
+          "BATCH_ASSERT_FAILED",
+          "BATCH_PREFLIGHT_FAILED",
+          "BATCH_RETRY_EXHAUSTED",
+          "BATCH_STEP_FAILED",
+          "CONFIG_INVALID",
+          "CONFIRMATION_REQUIRED",
+          "INSTALL_TARGET_NOT_FOUND",
+          "INTERNAL_ERROR",
+          "INVALID_ARGUMENT",
+          "NOT_IMPLEMENTED",
+          "PLUGIN_INSTALL_FAILED",
+          "PLUGIN_INVALID",
+          "PLUGIN_LOAD_FAILED",
+          "PROTOCOL_CONNECTION_CLOSED",
+          "PROTOCOL_INVALID_RESPONSE",
+          "PROTOCOL_MALFORMED_JSON",
+          "PROTOCOL_REQUEST_ID_MISMATCH",
+          "PROTOCOL_VERSION_MISMATCH",
+          "READ_ONLY_VIOLATION",
+          "REMOTE_BUSY",
+          "REMOTE_SCRIPT_INCOMPATIBLE",
+          "REMOTE_SCRIPT_NOT_INSTALLED",
+          "SET_FILE_INVALID",
+          "SET_INTEGRITY_FAILED",
+          "SET_SCHEMA_UNSUPPORTED",
+          "SKILL_SOURCE_NOT_FOUND",
+          "TIMEOUT",
+          "UNAUTHORIZED",
+          "UNSUPPORTED_OS"
+        ]
+      },
+      "result": {
+        "additional_properties": false,
+        "properties": {
+          "default_value": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "has_envelope": {
+            "type": "boolean"
+          },
+          "parameter": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "point_count": {
+            "type": "integer"
+          },
+          "points": {
+            "items": {
+              "additional_properties": false,
+              "properties": {
+                "time": {
+                  "type": "number"
+                },
+                "value": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "time",
+                "value"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "scope": {
+            "additional_properties": false,
+            "properties": {
+              "index": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "index",
+              "name"
+            ],
+            "type": "object"
+          },
+          "target": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "scope",
+          "target",
+          "parameter",
+          "has_envelope",
+          "default_value",
+          "point_count",
+          "points"
+        ],
+        "type": "object"
+      },
+      "side_effect": {
+        "idempotent": true,
+        "kind": "read",
+        "requires_confirmation": false
+      }
+    },
     "set automation write": {
       "args": {
         "additional_properties": false,

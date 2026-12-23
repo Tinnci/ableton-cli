@@ -197,6 +197,8 @@ uv run ableton-cli set diff --from ./Song\ Project/Song.als --to ./Song\ Project
 uv run ableton-cli set automation write --path ./Song\ Project/Song.als --out ./Song\ Project/Song-auto.als --track-index 0 --target device.1.Frequency --points-json '[{"time":0,"value":500},{"time":64,"value":8000}]'
 uv run ableton-cli set automation write --path ./Song\ Project/Song.als --out ./Song\ Project/Song-sends.als --track-name Keys --target send.0 --points-json '[{"time":0,"value":0.1},{"time":32,"value":0.6}]'
 uv run ableton-cli set automation write --path ./Song\ Project/Song.als --out ./Song\ Project/Song-tempo.als --main --target mixer.tempo --points-json '[{"time":0,"value":120},{"time":128,"value":132}]'
+uv run ableton-cli set automation write --path ./Song\ Project/Song.als --out ./Song\ Project/Song-tempo.als --main --target mixer.tempo --points-file ./tempo_map.json
+uv run ableton-cli set automation read --path ./Song\ Project/Song-tempo.als --main --target mixer.tempo
 ```
 
 `set` commands read `.als` files directly and never contact Live. They accept Live 12

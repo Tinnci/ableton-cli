@@ -15,7 +15,7 @@ from ..liveset.diff import diff_live_sets
 from ..liveset.document import load_live_set
 from ..liveset.inspect import inspect_live_set
 from ..liveset.lint import lint_live_set, require_no_errors
-from ..liveset.ops.automation import AutomationScope, write_automation
+from ..liveset.ops.automation import AutomationScope, read_automation, write_automation
 from ..liveset.save import require_new_output, save_live_set
 from ..runtime import execute_command, get_runtime
 from ._validation import invalid_argument, parse_envelope_points_json
@@ -86,6 +86,68 @@ def _automation_scope(
     return AutomationScope("track", index=track_index, name=track_name)
 
 
+def _load_automation_points(
+    points_json: str | None,
+    points_file: Path | None,
+) -> list[dict[str, float]]:
+    if (points_json is None) == (points_file is None):
+        raise invalid_argument(
+            message="Pass exactly one of --points-json or --points-file",
+            hint="Provide breakpoints inline via --points-json or from disk via --points-file.",
+        )
+    if points_file is not None:
+        if not points_file.exists() or not points_file.is_file():
+            raise invalid_argument(
+                message=f"Points file does not exist: {points_file}",
+                hint="Pass a readable JSON file containing an array of {time, value} objects.",
+            )
+        raw = points_file.read_text(encoding="utf-8")
+    else:
+        assert points_json is not None
+        raw = points_json
+    return parse_envelope_points_json(raw)
+
+
+@automation_app.command("read")
+def set_automation_read(
+    ctx: typer.Context,
+    path: SetPathOption,
+    target: Annotated[
+        str,
+        typer.Option(
+            "--target",
+            help="mixer.volume | mixer.pan | mixer.tempo | send.<index> | device.<index>.<Tag>",
+        ),
+    ],
+    track_index: Annotated[
+        int | None, typer.Option("--track-index", min=0, help="Regular track index")
+    ] = None,
+    track_name: Annotated[str | None, typer.Option("--track-name", help="Track name")] = None,
+    return_track_index: Annotated[
+        int | None, typer.Option("--return-track-index", min=0, help="Return track index")
+    ] = None,
+    main: Annotated[bool, typer.Option("--main", help="Target the main track")] = False,
+) -> None:
+    def _run() -> dict[str, Any]:
+        scope = _automation_scope(track_index, track_name, return_track_index, main)
+        document = load_live_set(path)
+        return {"path": str(path), **read_automation(document, scope, target)}
+
+    execute_command(
+        ctx,
+        command="set automation read",
+        args={
+            "path": str(path),
+            "target": target,
+            "track_index": track_index,
+            "track_name": track_name,
+            "return_track_index": return_track_index,
+            "main": main,
+        },
+        action=_run,
+    )
+
+
 @automation_app.command("write")
 def set_automation_write(
     ctx: typer.Context,
@@ -99,8 +161,13 @@ def set_automation_write(
         ),
     ],
     points_json: Annotated[
-        str, typer.Option("--points-json", help='JSON array of {"time","value"} breakpoints')
-    ],
+        str | None,
+        typer.Option("--points-json", help='JSON array of {"time","value"} breakpoints'),
+    ] = None,
+    points_file: Annotated[
+        Path | None,
+        typer.Option("--points-file", help='Path to JSON file of {"time","value"} breakpoints'),
+    ] = None,
     track_index: Annotated[
         int | None, typer.Option("--track-index", min=0, help="Regular track index")
     ] = None,
@@ -116,7 +183,7 @@ def set_automation_write(
         if get_runtime(ctx).read_only:
             raise read_only_violation(command)
         scope = _automation_scope(track_index, track_name, return_track_index, main)
-        points = parse_envelope_points_json(points_json)
+        points = _load_automation_points(points_json, points_file)
         require_new_output(path, out)
         document = load_live_set(path)
         summary = write_automation(document, scope, target, points)

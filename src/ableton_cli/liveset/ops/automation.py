@@ -285,3 +285,52 @@ def write_automation(
         "point_count": len(points),
         "replaced_point_count": replaced,
     }
+
+
+def read_automation(
+    document: LiveSetDocument,
+    scope: AutomationScope,
+    target: str,
+) -> dict[str, Any]:
+    owner, scope_payload = _owner(document, scope)
+    parameter = _parameter(document, owner, scope, target)
+    envelopes = require(document, owner, "AutomationEnvelopes/Envelopes", where=owner.tag)
+    target_id = require(document, parameter, "AutomationTarget", where=parameter.tag).get("Id", "")
+    manual = parameter.find("Manual")
+    manual_value = (
+        parse_number(
+            document, manual.get("Value", ""), element=f"{parameter.tag}/Manual", kind=float
+        )
+        if manual is not None and manual.get("Value") not in (None, "true", "false")
+        else None
+    )
+    default_value: float | None = manual_value
+    points: list[dict[str, float]] = []
+    has_envelope = False
+    for envelope in list(envelopes):
+        pointee = envelope.find("EnvelopeTarget/PointeeId")
+        if pointee is None or pointee.get("Value") != target_id:
+            continue
+        has_envelope = True
+        for event in envelope.findall("Automation/Events/*"):
+            raw_time = event.get("Time")
+            raw_val = event.get("Value")
+            if raw_time is None or raw_val is None:
+                continue
+            time_val = float(raw_time)
+            val = float(raw_val)
+            if time_val < 0:
+                default_value = val
+            else:
+                points.append({"time": time_val, "value": val})
+        break
+    points.sort(key=lambda item: item["time"])
+    return {
+        "scope": scope_payload,
+        "target": target,
+        "parameter": parameter.tag,
+        "has_envelope": has_envelope,
+        "default_value": default_value,
+        "point_count": len(points),
+        "points": points,
+    }

@@ -38,6 +38,32 @@ _TRACK_BASE = {
 _NULLABLE_STRING = {"type": ["string", "null"]}
 
 LIVESET_CONTRACTS: dict[str, dict[str, dict[str, Any]]] = {
+    "set automation read": {
+        "args": _object(
+            {
+                "path": _STRING,
+                "target": _STRING,
+                "track_index": _NULLABLE_INTEGER,
+                "track_name": _NULLABLE_STRING,
+                "return_track_index": _NULLABLE_INTEGER,
+                "main": _BOOLEAN,
+            }
+        ),
+        "result": _object(
+            {
+                "path": _STRING,
+                "scope": _object(
+                    {"kind": _STRING, "index": _NULLABLE_INTEGER, "name": _NULLABLE_STRING}
+                ),
+                "target": _STRING,
+                "parameter": _STRING,
+                "has_envelope": _BOOLEAN,
+                "default_value": {"type": ["number", "null"]},
+                "point_count": _INTEGER,
+                "points": _array(_object({"time": _NUMBER, "value": _NUMBER})),
+            }
+        ),
+    },
     "set automation write": {
         "args": _object(
             {
