@@ -32,6 +32,7 @@ from ..runtime import execute_command, get_client
 from ._client_command_runner import CommandSpec
 from ._client_command_runner import run_client_command as run_client_command_shared
 from ._client_command_runner import run_client_command_spec as run_client_command_spec_shared
+from ._device_chain_commands import register_chain_mixer_commands
 
 device_app = typer.Typer(help="Device commands", no_args_is_help=True)
 parameter_app = typer.Typer(help="Device parameter commands", no_args_is_help=True)
@@ -297,6 +298,7 @@ _register_device_target_command(
     "list",
     spec=DEVICE_CHAINS_LIST_SPEC,
 )
+register_chain_mixer_commands(chains_app, run_client_command_spec=run_client_command_spec)
 
 
 _register_device_target_command(

@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from test_live_backend import _Device, _Parameter, _ProxyIdentitySong, _SurfaceStub
+from test_live_backend import _Chain, _Device, _Parameter, _ProxyIdentitySong, _SurfaceStub
 from test_live_backend_device_control import _EditableTrack
 
 from remote_script.AbletonCliRemote.command_backend import CommandError
@@ -33,7 +33,7 @@ class _LiveWrapper:
 
     def __getattr__(self, name: str) -> Any:
         value = getattr(self._wrapped, name)
-        if name in {"devices", "parameters"}:
+        if name in {"devices", "parameters", "chains"}:
             return [_LiveWrapper(item) for item in value]
         if name == "view":
             return SimpleNamespace(selected_device=_LiveWrapper(value.selected_device))
@@ -142,3 +142,71 @@ def test_the_selected_device_is_found_through_a_fresh_wrapper() -> None:
     track.view = SimpleNamespace(selected_device=track.devices[1])
 
     assert backend.resolve_device_ref(0, {"mode": "selected"}) == 1
+
+
+def _backend_with_nested_drum_rack() -> LiveBackend:
+    surface = _LiveSurfaceStub()
+    track = _EditableTrack(name="Drums", has_audio_input=False, has_midi_input=True)
+    ride_simpler = _Device("Ride Brush", "OriginalSimpler", [_Parameter("Pan", 0.0, -1.0, 1.0)])
+    drum_chain = _Chain("Ride", devices=[ride_simpler], in_note=51)
+    drum_rack = _Device(
+        "Jazzy Kit",
+        "DrumGroupDevice",
+        [_Parameter("Device On", 1.0)],
+        can_have_chains=True,
+        chains=[drum_chain],
+    )
+    outer_chain = _Chain("Jazzy Kit", devices=[drum_rack])
+    outer_rack = _Device(
+        "Jazzy Kit",
+        "InstrumentGroupDevice",
+        [_Parameter("Device On", 1.0)],
+        can_have_chains=True,
+        chains=[outer_chain],
+    )
+    track.devices = [outer_rack]
+    surface.song().tracks = [track]
+    return LiveBackend(surface)
+
+
+def test_nested_rack_device_ref_resolves_through_live_wrappers() -> None:
+    backend = _backend_with_nested_drum_rack()
+
+    drum_ref = backend.device_chains_list(0, 0)["chains"][0]["devices"][0]["stable_ref"]
+    drum_path = backend.resolve_device_ref(0, _stable(drum_ref))
+    assert drum_path == (0, 0, 0)
+
+    drum_chains = backend.device_chains_list(0, drum_path)
+    assert drum_chains["chains"][0]["in_note"] == 51
+    simpler_ref = drum_chains["chains"][0]["devices"][0]["stable_ref"]
+    simpler_path = backend.resolve_device_ref(0, _stable(simpler_ref))
+    assert simpler_path == (0, 0, 0, 0, 0)
+
+
+def test_nested_rack_device_ref_follows_outer_rack_move() -> None:
+    backend = _backend_with_nested_drum_rack()
+    drum_ref = backend.device_chains_list(0, 0)["chains"][0]["devices"][0]["stable_ref"]
+
+    backend.device_insert(0, "Utility", 0)
+
+    assert backend.resolve_device_ref(0, _stable(drum_ref)) == (1, 0, 0)
+
+
+def test_deleted_nested_device_ref_becomes_stale() -> None:
+    backend = _backend_with_nested_drum_rack()
+    drum_ref = backend.device_chains_list(0, 0)["chains"][0]["devices"][0]["stable_ref"]
+    outer_rack = backend.context._song()._stable_tracks[0].devices[0]
+    outer_rack.chains[0].devices.clear()
+
+    with pytest.raises(CommandError) as raised:
+        backend.resolve_device_ref(0, _stable(drum_ref))
+    assert raised.value.message == f"Stale device stable_ref: {drum_ref}"
+
+
+def test_selected_nested_rack_device_resolves_to_chain_path() -> None:
+    backend = _backend_with_nested_drum_rack()
+    track = backend.context._song()._stable_tracks[0]
+    drum_rack = track.devices[0].chains[0].devices[0]
+    track.view = SimpleNamespace(selected_device=drum_rack)
+
+    assert backend.resolve_device_ref(0, {"mode": "selected"}) == (0, 0, 0)

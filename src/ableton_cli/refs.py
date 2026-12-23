@@ -70,6 +70,19 @@ ParameterKeyOption = Annotated[
     typer.Option("--parameter-key", help="Stable synth/effect parameter key"),
 ]
 
+ChainIndexOption = Annotated[
+    int | None,
+    typer.Option("--chain-index", help="Rack chain index (0-based)"),
+]
+ChainNameOption = Annotated[
+    str | None,
+    typer.Option("--chain-name", help="Exact rack chain name"),
+]
+ChainNoteOption = Annotated[
+    int | None,
+    typer.Option("--note", help="Drum Rack chain MIDI note (0-127)"),
+]
+
 
 def _invalid_argument(message: str, hint: str) -> AppError:
     return AppError(
@@ -268,3 +281,31 @@ def build_parameter_ref(
             }
         )
     return _select_one("parameter", selectors)
+
+
+def build_chain_ref(
+    *,
+    chain_index: int | None,
+    chain_name: str | None,
+    note: int | None,
+) -> RefPayload:
+    selectors: list[RefPayload] = []
+    if chain_index is not None:
+        selectors.append(
+            {"mode": "index", "index": _require_non_negative("chain_index", chain_index)}
+        )
+    if chain_name is not None:
+        selectors.append({"mode": "name", "name": _require_non_empty("chain_name", chain_name)})
+    if note is not None:
+        if note < 0 or note > 127:
+            raise _invalid_argument(
+                message=f"note must be in 0..127, got {note}",
+                hint="Pass a valid MIDI note number between 0 and 127.",
+            )
+        selectors.append({"mode": "note", "note": note})
+    if len(selectors) != 1:
+        raise _invalid_argument(
+            message="Exactly one chain selector must be provided",
+            hint="Choose exactly one of --chain-index, --chain-name, or --note.",
+        )
+    return selectors[0]

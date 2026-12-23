@@ -700,6 +700,17 @@ class _DevicesBackend(Protocol):
 class _DeviceRacksBackend(Protocol):
     def device_chains_list(self, track: int, device: int | tuple[int, ...]) -> dict[str, Any]: ...
 
+    def device_chain_mixer_set(
+        self,
+        track: int,
+        device: int | tuple[int, ...],
+        chain_ref: dict[str, Any],
+        volume: float | None = None,
+        panning: float | None = None,
+        mute: bool | None = None,
+        solo: bool | None = None,
+    ) -> dict[str, Any]: ...
+
     def device_macro_list(self, track: int, device: int | tuple[int, ...]) -> dict[str, Any]: ...
 
     def device_macro_set(

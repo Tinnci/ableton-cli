@@ -194,6 +194,29 @@ class _AbletonClientGeneratedMixin:
             "device_active_set", {"track_ref": track_ref, "device_ref": device_ref, "value": value}
         )
 
+    def device_chain_mixer_set(
+        self,
+        track_ref: RefPayload,
+        device_ref: RefPayload,
+        chain_ref: RefPayload,
+        volume: float | None = None,
+        panning: float | None = None,
+        mute: bool | None = None,
+        solo: bool | None = None,
+    ) -> dict[str, Any]:
+        return self._call(
+            "device_chain_mixer_set",
+            {
+                "track_ref": track_ref,
+                "device_ref": device_ref,
+                "chain_ref": chain_ref,
+                "volume": volume,
+                "panning": panning,
+                "mute": mute,
+                "solo": solo,
+            },
+        )
+
     def device_chains_list(self, track_ref: RefPayload, device_ref: RefPayload) -> dict[str, Any]:
         return self._call("device_chains_list", {"track_ref": track_ref, "device_ref": device_ref})
 

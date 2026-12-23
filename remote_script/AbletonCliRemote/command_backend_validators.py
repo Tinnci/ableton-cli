@@ -740,3 +740,56 @@ def _device_macro_set_args(
     macro_index = _track_index("macro_index", args.get("macro_index"))
     value = _as_float("value", args.get("value"))
     return track_ref, device_ref, macro_index, value
+
+
+def _chain_ref(value: Any) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise _invalid_argument(
+            message="chain_ref must be an object",
+            hint="Use {'mode': 'index'|'name'|'note', ...}.",
+        )
+    mode = _non_empty_string("chain_ref.mode", value.get("mode"))
+    if mode == "index":
+        return {"mode": "index", "index": _track_index("chain_ref.index", value.get("index"))}
+    if mode == "name":
+        return {"mode": "name", "name": _non_empty_string("chain_ref.name", value.get("name"))}
+    if mode == "note":
+        note = _bounded_int(
+            name="chain_ref.note",
+            value=value.get("note"),
+            minimum=0,
+            maximum=127,
+            hint="Use a MIDI note between 0 and 127.",
+        )
+        return {"mode": "note", "note": note}
+    raise _invalid_argument(
+        message=f"Unsupported chain_ref.mode: {mode}",
+        hint="Use mode index, name, or note.",
+    )
+
+
+def _device_chain_mixer_set_args(
+    args: dict[str, Any],
+) -> tuple[
+    dict[str, Any],
+    dict[str, Any],
+    dict[str, Any],
+    float | None,
+    float | None,
+    bool | None,
+    bool | None,
+]:
+    track_ref, device_ref = _device_ref_args(args)
+    chain_ref = _chain_ref(args.get("chain_ref"))
+    volume = _optional_float("volume", args.get("volume"))
+    panning = _optional_float("panning", args.get("panning"))
+    mute_raw = args.get("mute")
+    solo_raw = args.get("solo")
+    mute = None if mute_raw is None else _as_bool("mute", mute_raw)
+    solo = None if solo_raw is None else _as_bool("solo", solo_raw)
+    if volume is None and panning is None and mute is None and solo is None:
+        raise _invalid_argument(
+            message="At least one of volume, panning, mute, or solo must be provided",
+            hint="Pass volume, panning, mute, or solo.",
+        )
+    return track_ref, device_ref, chain_ref, volume, panning, mute, solo

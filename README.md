@@ -126,6 +126,8 @@ uv run ableton-cli device parameter set-display --track-name Bass --device-name 
 uv run ableton-cli device parameter select RMS --track-name Bass --device-name Compressor --parameter-name Model
 uv run ableton-cli device sidechain set --type "1-Kick" --channel "Post FX" --track-name Bass --device-name Compressor
 uv run ableton-cli device insert Compressor --track-name Bass
+uv run ableton-cli device chains list --track-name Drums --device-index 0
+uv run ableton-cli device chains panning set --track-name Drums --device-ref device:9 --note 51 -- 0.25
 uv run ableton-cli device parameter set-display 4.5 --return-track-index 0 --device-index 0 --parameter-name Decay
 uv run ableton-cli device preset set 2 --track-name Vox --device-index 0
 uv run ableton-cli return-tracks create

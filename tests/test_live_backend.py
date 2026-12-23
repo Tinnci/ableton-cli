@@ -61,9 +61,21 @@ class _Device:
 
 
 @dataclass(slots=True)
+class _ChainMixerDevice:
+    volume: _Parameter = field(default_factory=lambda: _Parameter("Volume", 0.85, min=0.0, max=1.0))
+    panning: _Parameter = field(
+        default_factory=lambda: _Parameter("Panning", 0.0, min=-1.0, max=1.0)
+    )
+
+
+@dataclass(slots=True)
 class _Chain:
     name: str
     devices: list[_Device] = field(default_factory=list)
+    in_note: int | None = None
+    mute: bool = False
+    solo: bool = False
+    mixer_device: _ChainMixerDevice = field(default_factory=_ChainMixerDevice)
 
 
 class _DrumPad:

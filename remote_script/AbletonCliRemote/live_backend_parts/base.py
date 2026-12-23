@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Any
 
 from ..command_backend import (
@@ -283,17 +283,46 @@ class LiveBackendContext:
                 return ("track", index)
         return None
 
-    def _device_locator(self, device: Any) -> tuple[str, int, int] | tuple[str, int] | None:
+    @classmethod
+    def _iter_track_devices(
+        cls,
+        devices: list[Any],
+        prefix: tuple[int, ...] = (),
+    ) -> Iterator[tuple[DeviceLocator, Any]]:
+        for index, device in enumerate(devices):
+            locator: DeviceLocator = index if not prefix else (*prefix, index)
+            yield locator, device
+            if not getattr(device, "can_have_chains", False):
+                continue
+            chains = getattr(device, "chains", None)
+            if not chains:
+                continue
+            base = (index,) if not prefix else (*prefix, index)
+            for chain_index, chain in enumerate(list(chains)):
+                sub_devices = list(getattr(chain, "devices", []))
+                yield from cls._iter_track_devices(sub_devices, (*base, chain_index))
+
+    def _device_locator(self, device: Any) -> tuple[Any, ...] | None:
         for track_index, track in enumerate(list(self._song().tracks)):
-            for device_index, candidate in enumerate(list(getattr(track, "devices", []))):
+            for locator, candidate in self._iter_track_devices(list(getattr(track, "devices", []))):
                 if self._same_live_object(candidate, device):
-                    return ("track", track_index, device_index)
+                    return self._device_locator_for(track_index, locator)
+        for return_index, return_track in enumerate(
+            list(getattr(self._song(), "return_tracks", []))
+        ):
+            for locator, candidate in self._iter_track_devices(
+                list(getattr(return_track, "devices", []))
+            ):
+                if self._same_live_object(candidate, device):
+                    return self._device_locator_for((RETURN_TRACK, return_index), locator)
         master_track = getattr(self._song(), "master_track", None)
         if master_track is None:
             return None
-        for device_index, candidate in enumerate(list(getattr(master_track, "devices", []))):
+        for locator, candidate in self._iter_track_devices(
+            list(getattr(master_track, "devices", []))
+        ):
             if self._same_live_object(candidate, device):
-                return ("master", device_index)
+                return self._device_locator_for(MAIN_TRACK_LOCATOR, locator)
         return None
 
     def _parameter_locator(
@@ -451,7 +480,7 @@ class LiveBackendContext:
         *,
         kind: str,
         stable_ref: str,
-        candidates: list[tuple[int, Any]],
+        candidates: list[tuple[DeviceLocator, Any]],
         locator_matcher: Callable[[tuple[Any, ...]], DeviceLocator | None] | None = None,
     ) -> DeviceLocator:
         self._ensure_stable_ref_state()
@@ -635,9 +664,9 @@ class LiveBackendContext:
             return index
         if mode == "selected":
             selected_device = self._selected_device(target_track)
-            for index, device in enumerate(devices):
+            for locator, device in self._iter_track_devices(devices):
                 if self._same_live_object(device, selected_device):
-                    return index
+                    return locator
             raise _invalid_argument(
                 message="Selected device is not part of the target track",
                 hint="Select a device on the target track and retry.",
@@ -655,7 +684,7 @@ class LiveBackendContext:
             return self._resolve_stable_ref(
                 kind="device",
                 stable_ref=str(device_ref["stable_ref"]),
-                candidates=[(index, device) for index, device in enumerate(devices)],
+                candidates=list(self._iter_track_devices(devices)),
                 locator_matcher=lambda locator: self._device_locator_with_chains(track, locator),
             )
         raise AssertionError(f"unsupported device mode: {mode}")

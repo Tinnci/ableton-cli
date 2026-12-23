@@ -30,6 +30,26 @@ class LiveBackendDeviceRacksMixin:
             )
         return chains
 
+    @staticmethod
+    def _chain_in_note(chain: Any) -> int | None:
+        raw_note = getattr(chain, "in_note", None)
+        if isinstance(raw_note, bool) or not isinstance(raw_note, int):
+            return None
+        return raw_note if 0 <= raw_note <= 127 else None
+
+    @classmethod
+    def _chain_mixer_state(cls, chain: Any) -> dict[str, Any]:
+        mixer = getattr(chain, "mixer_device", None)
+        volume_param = getattr(mixer, "volume", None) if mixer is not None else None
+        panning_param = getattr(mixer, "panning", None) if mixer is not None else None
+        return {
+            "in_note": cls._chain_in_note(chain),
+            "mute": bool(getattr(chain, "mute", False)),
+            "solo": bool(getattr(chain, "solo", False)),
+            "volume": float(volume_param.value) if volume_param is not None else None,
+            "panning": float(panning_param.value) if panning_param is not None else None,
+        }
+
     def device_chains_list(self, track: int, device: int | tuple[int, ...]) -> dict[str, Any]:
         target_device = self._ctx._device_at(track, device)
         chains = list(self._require_rack_device(target_device))
@@ -53,10 +73,128 @@ class LiveBackendDeviceRacksMixin:
                 {
                     "index": chain_index,
                     "name": str(getattr(chain, "name", "")),
+                    **self._chain_mixer_state(chain),
                     "devices": devices_payload,
                 }
             )
         return {"track": self._ctx._track_field(track), "device": device, "chains": chains_payload}
+
+    def _resolve_chain(self, chains: list[Any], chain_ref: dict[str, Any]) -> tuple[int, Any]:
+        mode = str(chain_ref["mode"])
+        if mode == "index":
+            index = int(chain_ref["index"])
+            if index < 0 or index >= len(chains):
+                raise _invalid_argument(
+                    message=f"chain_index out of range: {index}",
+                    hint=(
+                        f"Use a chain_index in 0..{max(len(chains) - 1, 0)} "
+                        "(see 'device chains list')."
+                    ),
+                )
+            return index, chains[index]
+        if mode == "name":
+            expected = str(chain_ref["name"]).strip()
+            matches = [
+                (index, chain)
+                for index, chain in enumerate(chains)
+                if str(getattr(chain, "name", "")).strip() == expected
+            ]
+            if not matches:
+                raise _invalid_argument(
+                    message=f"chain name did not match any chain: {expected!r}",
+                    hint="Use an exact chain name from 'device chains list'.",
+                )
+            if len(matches) > 1:
+                raise _invalid_argument(
+                    message=f"chain name matched multiple chains: {expected!r}",
+                    hint="Use --chain-index or --note to disambiguate.",
+                )
+            return matches[0]
+        if mode == "note":
+            target_note = int(chain_ref["note"])
+            matches = [
+                (index, chain)
+                for index, chain in enumerate(chains)
+                if self._chain_in_note(chain) == target_note
+            ]
+            if not matches:
+                raise _invalid_argument(
+                    message=f"No drum chain receives MIDI note {target_note}",
+                    hint="Check pad MIDI notes with 'device chains list' on the Drum Rack.",
+                )
+            if len(matches) > 1:
+                raise _invalid_argument(
+                    message=f"Multiple drum chains receive MIDI note {target_note}",
+                    hint="Use --chain-index or --chain-name to disambiguate.",
+                )
+            return matches[0]
+        raise _invalid_argument(
+            message=f"Unsupported chain selector mode: {mode}",
+            hint="Use mode index, name, or note.",
+        )
+
+    @staticmethod
+    def _set_chain_mixer_param(
+        chain: Any, attr: str, value: float, default_bounds: tuple[float, float]
+    ) -> None:
+        mixer = getattr(chain, "mixer_device", None)
+        param = getattr(mixer, attr, None) if mixer is not None else None
+        if param is None:
+            raise _not_supported_by_live_api(
+                message=f"Chain mixer {attr} API is not available in Live API",
+                hint=f"Use a Rack chain exposing mixer_device.{attr}.",
+            )
+        low = float(getattr(param, "min", default_bounds[0]))
+        high = float(getattr(param, "max", default_bounds[1]))
+        if value < low or value > high:
+            raise _invalid_argument(
+                message=f"chain {attr} {value} is outside range [{low}, {high}]",
+                hint=f"Use a {attr} value between {low} and {high}.",
+            )
+        param.value = float(value)
+
+    @staticmethod
+    def _set_chain_bool_attr(chain: Any, attr: str, value: bool) -> None:
+        if not hasattr(chain, attr):
+            raise _not_supported_by_live_api(
+                message=f"Chain {attr} API is not available in Live API",
+                hint=f"Use a Live version exposing chain.{attr}.",
+            )
+        setattr(chain, attr, bool(value))
+
+    def device_chain_mixer_set(
+        self,
+        track: int,
+        device: int | tuple[int, ...],
+        chain_ref: dict[str, Any],
+        volume: float | None = None,
+        panning: float | None = None,
+        mute: bool | None = None,
+        solo: bool | None = None,
+    ) -> dict[str, Any]:
+        if volume is None and panning is None and mute is None and solo is None:
+            raise _invalid_argument(
+                message="At least one mixer field (volume, panning, mute, solo) must be provided",
+                hint="Pass volume, panning, mute, or solo.",
+            )
+        target_device = self._ctx._device_at(track, device)
+        chains = list(self._require_rack_device(target_device))
+        chain_index, chain = self._resolve_chain(chains, chain_ref)
+        if volume is not None:
+            self._set_chain_mixer_param(chain, "volume", float(volume), (0.0, 1.0))
+        if panning is not None:
+            self._set_chain_mixer_param(chain, "panning", float(panning), (-1.0, 1.0))
+        if mute is not None:
+            self._set_chain_bool_attr(chain, "mute", mute)
+        if solo is not None:
+            self._set_chain_bool_attr(chain, "solo", solo)
+        return {
+            "track": self._ctx._track_field(track),
+            "device": device,
+            "chain_index": chain_index,
+            "name": str(getattr(chain, "name", "")),
+            **self._chain_mixer_state(chain),
+        }
 
     @staticmethod
     def _chain_device_path(

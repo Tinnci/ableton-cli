@@ -192,3 +192,113 @@ def test_device_macro_list_includes_renamed_macros_via_original_name() -> None:
     updated = backend.device_macro_set(0, 0, 0, 64.0)
     assert updated["name"] == "Space"
     assert parameters[1].value == 64.0
+
+
+def test_device_chains_list_includes_mixer_fields_and_drum_in_note() -> None:
+    kick_chain = _Chain("Kick", in_note=36)
+    ride_chain = _Chain("Ride", in_note=51, mute=True)
+    ride_chain.mixer_device.volume.value = 0.72
+    ride_chain.mixer_device.panning.value = 0.28
+    rack = _Device(
+        "Drum Rack",
+        "DrumGroupDevice",
+        [_Parameter("Device On", 1.0)],
+        can_have_chains=True,
+        chains=[kick_chain, ride_chain],
+    )
+    backend = _backend_with_rack(rack)
+
+    result = backend.device_chains_list(0, 0)
+
+    assert result["chains"][0]["in_note"] == 36
+    assert result["chains"][0]["volume"] == 0.85
+    assert result["chains"][0]["panning"] == 0.0
+    assert result["chains"][0]["mute"] is False
+    assert result["chains"][0]["solo"] is False
+    assert result["chains"][1]["in_note"] == 51
+    assert result["chains"][1]["volume"] == 0.72
+    assert result["chains"][1]["panning"] == 0.28
+    assert result["chains"][1]["mute"] is True
+
+
+def test_device_chain_mixer_set_updates_by_index_name_and_note() -> None:
+    kick_chain = _Chain("Kick", in_note=36)
+    hat_chain = _Chain("HiHat", in_note=42)
+    ride_chain = _Chain("Ride", in_note=51)
+    drum_rack = _Device(
+        "Jazzy Kit",
+        "DrumGroupDevice",
+        [_Parameter("Device On", 1.0)],
+        can_have_chains=True,
+        chains=[kick_chain, hat_chain, ride_chain],
+    )
+    outer_rack = _rack_device(chains=[_Chain("Outer", devices=[drum_rack])])
+    backend = _backend_with_rack(outer_rack)
+
+    by_note = backend.device_chain_mixer_set(
+        0, (0, 0, 0), {"mode": "note", "note": 51}, panning=0.28
+    )
+    assert by_note["chain_index"] == 2
+    assert by_note["in_note"] == 51
+    assert by_note["panning"] == 0.28
+    assert ride_chain.mixer_device.panning.value == 0.28
+
+    by_name = backend.device_chain_mixer_set(
+        0, (0, 0, 0), {"mode": "name", "name": "HiHat"}, volume=0.75, panning=-0.20
+    )
+    assert by_name["chain_index"] == 1
+    assert by_name["volume"] == 0.75
+    assert by_name["panning"] == -0.20
+
+    by_index = backend.device_chain_mixer_set(
+        0, (0, 0, 0), {"mode": "index", "index": 0}, mute=True, solo=True
+    )
+    assert by_index["mute"] is True
+    assert by_index["solo"] is True
+    assert kick_chain.mute is True
+    assert kick_chain.solo is True
+
+
+def test_device_chain_mixer_set_validates_selector_and_bounds() -> None:
+    rack = _rack_device(chains=[_Chain("Layer A", in_note=None)])
+    backend = _backend_with_rack(rack)
+
+    for kwargs in (
+        {"chain_ref": {"mode": "index", "index": 4}, "panning": 0.1},
+        {"chain_ref": {"mode": "name", "name": "Missing"}, "panning": 0.1},
+        {"chain_ref": {"mode": "note", "note": 51}, "panning": 0.1},
+        {"chain_ref": {"mode": "index", "index": 0}, "panning": 1.5},
+        {"chain_ref": {"mode": "index", "index": 0}, "volume": -0.1},
+        {"chain_ref": {"mode": "index", "index": 0}},
+    ):
+        with pytest.raises(CommandError) as exc_info:
+            backend.device_chain_mixer_set(0, 0, **kwargs)
+        assert exc_info.value.code == "INVALID_ARGUMENT"
+
+    ambiguous_rack = _rack_device(
+        chains=[_Chain("Ride A", in_note=51), _Chain("Ride B", in_note=51)]
+    )
+    ambiguous_backend = _backend_with_rack(ambiguous_rack)
+    with pytest.raises(CommandError) as exc_info:
+        ambiguous_backend.device_chain_mixer_set(0, 0, {"mode": "note", "note": 51}, panning=0.2)
+    assert exc_info.value.code == "INVALID_ARGUMENT"
+
+
+def test_dispatch_device_chain_mixer_set_end_to_end() -> None:
+    ride_chain = _Chain("Ride", in_note=51)
+    rack = _rack_device(chains=[ride_chain])
+    backend = _backend_with_rack(rack)
+
+    result = dispatch_command(
+        backend,
+        "device_chain_mixer_set",
+        {
+            "track_ref": {"mode": "index", "index": 0},
+            "device_ref": {"mode": "index", "index": 0},
+            "chain_ref": {"mode": "note", "note": 51},
+            "panning": 0.3,
+        },
+    )
+
+    assert result["panning"] == 0.3
+    assert result["in_note"] == 51
