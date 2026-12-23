@@ -45,7 +45,11 @@ uv run ableton-cli song new
 uv run ableton-cli song undo
 uv run ableton-cli song redo
 uv run ableton-cli song save --path /tmp/demo.als
+uv run ableton-cli song save --via-ui
+uv run ableton-cli song collect-and-save
+uv run ableton-cli song open /tmp/demo.als
 uv run ableton-cli song export audio --path /tmp/demo.wav
+uv run ableton-cli song export audio --path /tmp/demo.wav --via-ui
 ```
 
 `song save` and `song export audio` fail with `not_supported_by_live_api` on current Live
@@ -87,6 +91,12 @@ uv run ableton-cli transport tempo set 128
 uv run ableton-cli transport position get
 uv run ableton-cli transport position set 32
 uv run ableton-cli transport rewind
+uv run ableton-cli transport metronome get
+uv run ableton-cli transport metronome set true
+uv run ableton-cli transport loop get
+uv run ableton-cli transport loop set --enabled --start 32 --length 16
+uv run ableton-cli transport signature get
+uv run ableton-cli transport signature set 3 4
 ```
 
 ### Arrangement
@@ -116,6 +126,10 @@ uv run ableton-cli arrangement clip gain set 0 0 --db -6
 uv run ableton-cli arrangement clip transpose set 0 0 --semitones -1
 uv run ableton-cli arrangement clip file replace 0 0 --audio-path /tmp/replacement.wav
 uv run ableton-cli arrangement from-session --scenes "0:24,1:48"
+uv run ableton-cli arrangement locator list
+uv run ableton-cli arrangement locator add 32 --name Interlude
+uv run ableton-cli arrangement locator jump --name Interlude
+uv run ableton-cli arrangement locator delete --index 0
 ```
 
 To chop a slice out of an audio file, create the clip, then `loop set` the slice range

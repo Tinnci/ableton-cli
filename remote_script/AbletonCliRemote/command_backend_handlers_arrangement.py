@@ -289,6 +289,52 @@ def _handle_arrangement_from_session(
     return backend.arrangement_from_session(scenes)
 
 
+def _handle_arrangement_locator_list(
+    backend: CommandBackend,
+    _args: dict[str, Any],
+) -> dict[str, Any]:
+    return backend.arrangement_locator_list()
+
+
+def _handle_arrangement_locator_add(
+    backend: CommandBackend,
+    args: dict[str, Any],
+) -> dict[str, Any]:
+    time = _non_negative_float("time", args.get("time"))
+    raw_name = args.get("name")
+    name = None if raw_name is None else _non_empty_string("name", raw_name)
+    return backend.arrangement_locator_add(time, name)
+
+
+def _locator_selector_args(args: dict[str, Any]) -> tuple[int | None, str | None]:
+    raw_index = args.get("index")
+    raw_name = args.get("name")
+    index = None if raw_index is None else _track_index("index", raw_index)
+    name = None if raw_name is None else _non_empty_string("name", raw_name)
+    if (index is None) == (name is None):
+        raise _invalid_argument(
+            message="Pass exactly one of index or name to select a locator",
+            hint="Provide either index or name.",
+        )
+    return index, name
+
+
+def _handle_arrangement_locator_jump(
+    backend: CommandBackend,
+    args: dict[str, Any],
+) -> dict[str, Any]:
+    index, name = _locator_selector_args(args)
+    return backend.arrangement_locator_jump(index=index, name=name)
+
+
+def _handle_arrangement_locator_delete(
+    backend: CommandBackend,
+    args: dict[str, Any],
+) -> dict[str, Any]:
+    index, name = _locator_selector_args(args)
+    return backend.arrangement_locator_delete(index=index, name=name)
+
+
 ARRANGEMENT_HANDLERS: dict[str, Handler] = {
     "arrangement_record_start": _handle_arrangement_record_start,
     "arrangement_record_stop": _handle_arrangement_record_stop,
@@ -309,4 +355,8 @@ ARRANGEMENT_HANDLERS: dict[str, Handler] = {
     "arrangement_clip_transpose_set": _handle_arrangement_clip_transpose_set,
     "arrangement_clip_file_replace": _handle_arrangement_clip_file_replace,
     "arrangement_from_session": _handle_arrangement_from_session,
+    "arrangement_locator_list": _handle_arrangement_locator_list,
+    "arrangement_locator_add": _handle_arrangement_locator_add,
+    "arrangement_locator_jump": _handle_arrangement_locator_jump,
+    "arrangement_locator_delete": _handle_arrangement_locator_delete,
 }

@@ -73,6 +73,22 @@ class _AbletonClientGeneratedMixin:
     def arrangement_from_session(self, scenes: list[dict[str, float]]) -> dict[str, Any]:
         return self._call("arrangement_from_session", {"scenes": scenes})
 
+    def arrangement_locator_add(self, time: float, name: str | None = None) -> dict[str, Any]:
+        return self._call("arrangement_locator_add", {"time": time, "name": name})
+
+    def arrangement_locator_delete(
+        self, index: int | None = None, name: str | None = None
+    ) -> dict[str, Any]:
+        return self._call("arrangement_locator_delete", {"index": index, "name": name})
+
+    def arrangement_locator_jump(
+        self, index: int | None = None, name: str | None = None
+    ) -> dict[str, Any]:
+        return self._call("arrangement_locator_jump", {"index": index, "name": name})
+
+    def arrangement_locator_list(self) -> dict[str, Any]:
+        return self._call("arrangement_locator_list")
+
     def arrangement_record_start(self) -> dict[str, Any]:
         return self._call("arrangement_record_start")
 
@@ -651,6 +667,22 @@ class _AbletonClientGeneratedMixin:
     def tracks_list(self) -> dict[str, Any]:
         return self._call("tracks_list")
 
+    def transport_loop_get(self) -> dict[str, object]:
+        return self._call("transport_loop_get")
+
+    def transport_loop_set(
+        self, enabled: bool | None = None, start: float | None = None, length: float | None = None
+    ) -> dict[str, object]:
+        return self._call(
+            "transport_loop_set", {"enabled": enabled, "start": start, "length": length}
+        )
+
+    def transport_metronome_get(self) -> dict[str, object]:
+        return self._call("transport_metronome_get")
+
+    def transport_metronome_set(self, value: bool) -> dict[str, object]:
+        return self._call("transport_metronome_set", {"value": value})
+
     def transport_play(self) -> dict[str, object]:
         return self._call("transport_play")
 
@@ -662,6 +694,14 @@ class _AbletonClientGeneratedMixin:
 
     def transport_rewind(self) -> dict[str, object]:
         return self._call("transport_rewind")
+
+    def transport_signature_get(self) -> dict[str, object]:
+        return self._call("transport_signature_get")
+
+    def transport_signature_set(self, numerator: int, denominator: int) -> dict[str, object]:
+        return self._call(
+            "transport_signature_set", {"numerator": numerator, "denominator": denominator}
+        )
 
     def transport_stop(self) -> dict[str, object]:
         return self._call("transport_stop")

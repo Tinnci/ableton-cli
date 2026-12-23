@@ -6,6 +6,7 @@ from typing import Any
 from .command_backend_contract import CommandBackend
 from .command_backend_validators import (
     _as_bool,
+    _as_int,
     _insert_index,
     _invalid_argument,
     _non_empty_string,
@@ -371,6 +372,66 @@ def _handle_track_routing_output_set(
     return backend.track_routing_output_set(track, routing_type, routing_channel)
 
 
+def _handle_transport_metronome_get(
+    backend: CommandBackend,
+    _args: dict[str, Any],
+) -> dict[str, Any]:
+    return backend.transport_metronome_get()
+
+
+def _handle_transport_metronome_set(
+    backend: CommandBackend,
+    args: dict[str, Any],
+) -> dict[str, Any]:
+    return backend.transport_metronome_set(_as_bool("value", args.get("value")))
+
+
+def _handle_transport_loop_get(
+    backend: CommandBackend,
+    _args: dict[str, Any],
+) -> dict[str, Any]:
+    return backend.transport_loop_get()
+
+
+def _handle_transport_loop_set(
+    backend: CommandBackend,
+    args: dict[str, Any],
+) -> dict[str, Any]:
+    raw_enabled = args.get("enabled")
+    raw_start = args.get("start")
+    raw_length = args.get("length")
+    enabled = None if raw_enabled is None else _as_bool("enabled", raw_enabled)
+    start = None if raw_start is None else _non_negative_float("start", raw_start)
+    length = None if raw_length is None else _non_negative_float("length", raw_length)
+    if length is not None and length <= 0.0:
+        raise _invalid_argument(
+            message=f"length must be > 0, got {length}",
+            hint="Use a positive beat length for the loop brace.",
+        )
+    if enabled is None and start is None and length is None:
+        raise _invalid_argument(
+            message="At least one of enabled, start, or length must be provided",
+            hint="Pass enabled, start, or length.",
+        )
+    return backend.transport_loop_set(enabled=enabled, start=start, length=length)
+
+
+def _handle_transport_signature_get(
+    backend: CommandBackend,
+    _args: dict[str, Any],
+) -> dict[str, Any]:
+    return backend.transport_signature_get()
+
+
+def _handle_transport_signature_set(
+    backend: CommandBackend,
+    args: dict[str, Any],
+) -> dict[str, Any]:
+    numerator = _as_int("numerator", args.get("numerator"))
+    denominator = _as_int("denominator", args.get("denominator"))
+    return backend.transport_signature_set(numerator, denominator)
+
+
 SONG_TRANSPORT_HANDLERS: dict[str, Handler] = {
     "song_info": _handle_song_info,
     "song_new": _handle_song_new,
@@ -395,6 +456,12 @@ SONG_TRANSPORT_HANDLERS: dict[str, Handler] = {
     "transport_position_get": _handle_transport_position_get,
     "transport_position_set": _handle_transport_position_set,
     "transport_rewind": _handle_transport_rewind,
+    "transport_metronome_get": _handle_transport_metronome_get,
+    "transport_metronome_set": _handle_transport_metronome_set,
+    "transport_loop_get": _handle_transport_loop_get,
+    "transport_loop_set": _handle_transport_loop_set,
+    "transport_signature_get": _handle_transport_signature_get,
+    "transport_signature_set": _handle_transport_signature_set,
     "set_tempo": _handle_set_tempo,
     "track_meter_get": _handle_track_meter_get,
     "return_track_meter_get": _handle_return_track_meter_get,

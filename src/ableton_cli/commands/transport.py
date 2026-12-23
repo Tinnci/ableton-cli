@@ -11,6 +11,7 @@ from ..runtime import execute_command, get_client
 from ._client_command_runner import CommandSpec
 from ._client_command_runner import run_client_command as run_client_command_shared
 from ._client_command_runner import run_client_command_spec as run_client_command_spec_shared
+from ._transport_controls_commands import register_transport_control_commands
 from ._validation import require_non_negative_float
 
 transport_app = typer.Typer(help="Transport control commands", no_args_is_help=True)
@@ -250,6 +251,10 @@ def transport_rewind(ctx: typer.Context) -> None:
 
 transport_app.add_typer(tempo_app, name="tempo")
 transport_app.add_typer(position_app, name="position")
+register_transport_control_commands(
+    transport_app,
+    run_client_command_spec=run_client_command_spec,
+)
 
 
 def register(app: typer.Typer) -> None:

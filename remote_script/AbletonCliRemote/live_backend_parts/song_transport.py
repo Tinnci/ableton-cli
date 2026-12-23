@@ -37,25 +37,39 @@ class LiveBackendSongSessionMixin:
         return {"created": True}
 
     def song_undo(self) -> dict[str, Any]:
+        song = self._ctx._song()
+        song_undo = getattr(song, "undo", None)
+        if callable(song_undo):
+            if hasattr(song, "can_undo") and not bool(song.can_undo):
+                return {"undone": False}
+            song_undo()
+            return {"undone": True}
         app = self._ctx._application()
-        undo = getattr(app, "undo", None)
-        if not callable(undo):
+        app_undo = getattr(app, "undo", None)
+        if not callable(app_undo):
             raise _not_supported_by_live_api(
                 message="Song undo API is not available in Live API",
                 hint="Undo manually from Ableton Live.",
             )
-        undo()
+        app_undo()
         return {"undone": True}
 
     def song_redo(self) -> dict[str, Any]:
+        song = self._ctx._song()
+        song_redo = getattr(song, "redo", None)
+        if callable(song_redo):
+            if hasattr(song, "can_redo") and not bool(song.can_redo):
+                return {"redone": False}
+            song_redo()
+            return {"redone": True}
         app = self._ctx._application()
-        redo = getattr(app, "redo", None)
-        if not callable(redo):
+        app_redo = getattr(app, "redo", None)
+        if not callable(app_redo):
             raise _not_supported_by_live_api(
                 message="Song redo API is not available in Live API",
                 hint="Redo manually from Ableton Live.",
             )
-        redo()
+        app_redo()
         return {"redone": True}
 
     def song_save(self, path: str) -> dict[str, Any]:
